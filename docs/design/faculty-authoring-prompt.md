@@ -5,7 +5,7 @@ Status: approved design, waiting for spec review
 
 ## Problem
 
-Faculty need to turn a question into GradBot problem files they can commit to a course's problem repos. The minimum input is the question text. The instructions must work when pasted into Claude, ChatGPT, or any other chat. This is not a Codex, Claude Code, or Grok Build skill.
+Faculty need to turn a question into GradCLI problem files they can commit to a course's problem repos. The minimum input is the question text. The instructions must work when pasted into Claude, ChatGPT, or any other chat. This is not a Codex, Claude Code, or Grok Build skill.
 
 ## Decision
 
@@ -14,14 +14,14 @@ Add one prompt section to the end of `FACULTY.md`. Faculty paste that section in
 These alternatives were set aside:
 
 - A separate `AUTHORING_PROMPT.md`. The prompt lives inside `FACULTY.md`.
-- A new GradBot command that checks the folder or renders the files.
-- A case list that only GradBot can turn into `checks.py`.
+- A new GradCLI command that checks the folder or renders the files.
+- A case list that only GradCLI can turn into `checks.py`.
 
 ## Where the prompt sits
 
 The new section goes after the grader-workflow section in `FACULTY.md`.
 
-One sentence for the human reader sits above the prompt: copy from the heading "You are writing a GradBot problem" through the end of the file into Claude, ChatGPT, or any other chat, then send the question.
+One sentence for the human reader sits above the prompt: copy from the heading "You are writing a GradCLI problem" through the end of the file into Claude, ChatGPT, or any other chat, then send the question.
 
 The prompt starts at that heading. Its first rule tells the model to follow only that section when guide text from higher in the file was pasted as well.
 
@@ -49,15 +49,15 @@ Each file is its own fenced block, with the repo path on the fence.
 
 `suite.yaml` contains `problem.name`, `problem.topic`, a short `problem.description`, `problem.languages`, and `scoring.total_points`. `scoring.total_points` is the sum of the public check points. Hidden check points stay out of that total. `scoring.pass_threshold` is omitted. A full score is the only passing exit, and the prompt does not describe a lower threshold as a pass.
 
-`gradbot publish` already copies `statement.md`, `suite.yaml`, and `checks.py` into the samples tree, copies `checks_hidden.py` into the tests tree, and does not copy the `sample_solution` directory. The labels match that split.
+`gradcli publish` already copies `statement.md`, `suite.yaml`, and `checks.py` into the samples tree, copies `checks_hidden.py` into the tests tree, and does not copy the `sample_solution` directory. The labels match that split.
 
-`sample_solution/` may be stored in the private course repo faculty use for authoring. `checks_hidden.py` may be stored only in a private tests repo. Neither file is committed to the public samples repo. Faculty who commit without `gradbot publish` copy files according to these labels.
+`sample_solution/` may be stored in the private course repo faculty use for authoring. `checks_hidden.py` may be stored only in a private tests repo. Neither file is committed to the public samples repo. Faculty who commit without `gradcli publish` copy files according to these labels.
 
 ## Check files
 
-Both check files are Python. They import `gradbot`. Each check uses `@gradbot.check(name, depends_on=..., points=..., hint=...)`, `gradbot.run(input=...)`, and `gradbot.expect_output(result.stdout.strip(), expected)`.
+Both check files are Python. They import `gradcli`. Each check uses `@gradcli.check(name, depends_on=..., points=..., hint=...)`, `gradcli.run(input=...)`, and `gradcli.expect_output(result.stdout.strip(), expected)`.
 
-`checks.py` has three or four checks: a basic case, an edge case, and a larger case. Later checks set `depends_on` to the basic check's function name. A case that is about speed passes `timeout=` to `gradbot.run`.
+`checks.py` has three or four checks: a basic case, an edge case, and a larger case. Later checks set `depends_on` to the basic check's function name. A case that is about speed passes `timeout=` to `gradcli.run`.
 
 `checks_hidden.py` has one to three checks. Those inputs do not appear in `checks.py`, `statement.md`, `suite.yaml`, or in comments in the public files. The expected output of a hidden check does not appear in those public files either.
 
@@ -89,7 +89,7 @@ A question gets no folder in these cases:
 - The question names a language other than Python, C, C++, or Java. The chat names those four and asks which one to use.
 - A supplied solution disagrees with an example stated in the question.
 
-The reply does not claim the chat ran the sample. A reply that contains files ends with a paragraph that tells faculty to read the files, to keep `checks_hidden.py` and `sample_solution/` out of the public repo, to run `gradbot dev` on the folder when GradBot is installed, and to commit with whatever they already use. The prompt does not include git commands, remotes, tokens, or a `gradbot publish` invocation. Publish stays in the earlier part of `FACULTY.md`, outside the pasted prompt.
+The reply does not claim the chat ran the sample. A reply that contains files ends with a paragraph that tells faculty to read the files, to keep `checks_hidden.py` and `sample_solution/` out of the public repo, to run `gradcli dev` on the folder when GradCLI is installed, and to commit with whatever they already use. The prompt does not include git commands, remotes, tokens, or a `gradcli publish` invocation. Publish stays in the earlier part of `FACULTY.md`, outside the pasted prompt.
 
 ## Out of scope
 

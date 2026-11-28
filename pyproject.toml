@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gradbot"
+name = "gradcli"
 dynamic = ["version"]
 description = "Autograder for programming courses on a free GitHub organization. Hidden checks never reach the student."
 readme = "README.md"
@@ -40,31 +40,31 @@ dev = [
 ]
 
 [project.scripts]
-grade = "gradbot.cli:main"
-GradBot = "gradbot.cli:main"
+grade = "gradcli.cli:main"
+gradcli = "gradcli.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/nvmaditya/gradbot"
-Issues = "https://github.com/nvmaditya/gradbot/issues"
+Homepage = "https://github.com/nvmaditya/Grad-CLI"
+Issues = "https://github.com/nvmaditya/Grad-CLI/issues"
 
 [tool.setuptools]
-packages = ["gradbot"]
+packages = ["gradcli"]
 
 [tool.setuptools.dynamic]
-version = { attr = "gradbot.__version__" }
+version = { attr = "gradcli.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
-    "live: talks to real GitHub; skipped unless GRADBOT_LIVE=1 or the needed token is set",
+    "live: talks to real GitHub; skipped unless GRADCLI_LIVE=1 or the needed token is set",
     "docker: needs a working Docker daemon",
     "java: needs a working JDK (javac and java)",
     "e2e: drives the installed `grade` command as a subprocess",
 ]
 
 [tool.coverage.run]
-source = ["gradbot"]
+source = ["gradcli"]
 branch = true
 # Also measure the `grade` subprocesses the end-to-end tests start.
 patch = ["subprocess"]
@@ -87,12 +87,12 @@ select = ["E", "F", "W", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 # Workflow YAML templates keep their run lines on one line.
-"gradbot/policy.py" = ["E501"]
-"gradbot/grade_workflow.py" = ["E501"]
+"gradcli/policy.py" = ["E501"]
+"gradcli/grade_workflow.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.10"
-files = ["gradbot"]
+files = ["gradcli"]
 check_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true

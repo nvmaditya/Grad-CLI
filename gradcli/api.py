@@ -1,15 +1,15 @@
 """
-Public API for GradBot check suite authors.
+Public API for GradCLI check suite authors.
 
 This module provides the functions that check authors use inside ``checks.py``
 to run student programs and validate their output. Example::
 
-    import gradbot
+    import gradcli
 
-    @gradbot.check("Basic case works", points=1)
+    @gradcli.check("Basic case works", points=1)
     def test_basic():
-        result = gradbot.run(input="4\\n2 7 11 15\\n9\\n")
-        gradbot.expect_output(result.stdout.strip(), "0 1")
+        result = gradcli.run(input="4\\n2 7 11 15\\n9\\n")
+        gradcli.expect_output(result.stdout.strip(), "0 1")
 
 Student programs run through ``subprocess.run``. Input is provided all at once
 via stdin pipe, which is sufficient for DSA problems.
@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from gradbot.sandbox import IMAGES, container_argv, kill
+from gradcli.sandbox import IMAGES, container_argv, kill
 
 
 class CheckFailure(Exception):
@@ -166,7 +166,7 @@ def run(input: str = "", timeout: float | None = None, args: list[str] | None = 
         full_cmd.extend(args)
     container = None
     if ctx["sandbox"] == "docker":
-        container = f"gradbot-{uuid.uuid4().hex[:12]}"
+        container = f"gradcli-{uuid.uuid4().hex[:12]}"
         full_cmd = container_argv(
             Path(work_dir), full_cmd, image=ctx["image"] or IMAGES["python"], name=container,
         )
@@ -337,7 +337,7 @@ def expect_sequence(
 
 
 # Variable names containing any of these never reach the student program.
-# Faculty run `grade dev` on untrusted code with GRADBOT_APP_TOKEN exported.
+# Faculty run `grade dev` on untrusted code with GRADCLI_APP_TOKEN exported.
 _SECRET_NAME_PARTS = ("TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "PRIVATE_KEY")
 
 

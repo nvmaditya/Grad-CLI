@@ -1,10 +1,10 @@
-"""Tests for gradbot.runner — check execution, DAG traversal, error handling."""
+"""Tests for gradcli.runner — check execution, DAG traversal, error handling."""
 
 
 
-from gradbot.compiler import CompileResult
-from gradbot.loader import CheckFunction, SuiteConfig
-from gradbot.runner import run_suite
+from gradcli.compiler import CompileResult
+from gradcli.loader import CheckFunction, SuiteConfig
+from gradcli.runner import run_suite
 
 
 def _make_config(**kwargs) -> SuiteConfig:
@@ -55,7 +55,7 @@ class TestRunSuiteDependencies:
         (tmp_path / "solution.py").write_text("print('hello')\n")
 
         def failing_check():
-            from gradbot.api import CheckFailure
+            from gradcli.api import CheckFailure
             raise CheckFailure("intentional failure", hint="test hint")
 
         def dependent_check():
@@ -103,7 +103,7 @@ class TestRunSuitePassFail:
         (tmp_path / "solution.py").write_text("print('hello')\n")
 
         def failing_check():
-            from gradbot.api import CheckFailure
+            from gradcli.api import CheckFailure
             raise CheckFailure("wrong output", hint="Try again!")
 
         config = _make_config()
@@ -146,7 +146,7 @@ class TestRunSuiteScoring:
             pass
 
         def fail_check():
-            from gradbot.api import CheckFailure
+            from gradcli.api import CheckFailure
             raise CheckFailure("nope", hint="hint")
 
         config = _make_config()
@@ -168,7 +168,7 @@ class TestAssertionMessages:
     """A plain assert message can hold the expected answer; it is not a hint."""
 
     def test_assert_message_stays_out_of_the_student_hint(self, tmp_path):
-        from gradbot.visibility import student_payload
+        from gradcli.visibility import student_payload
 
         def check():
             raise AssertionError("expected SECRET_9998")
@@ -214,41 +214,41 @@ class TestHintPrecedence:
         return result.checks[0].hint
 
     def test_check_hint_is_shown_for_an_output_mismatch(self, tmp_path):
-        import gradbot
+        import gradcli
 
         def check():
-            gradbot.expect_output("1 0", "0 1")
+            gradcli.expect_output("1 0", "0 1")
 
         assert self._hint(tmp_path, check, "Try every pair") == "Try every pair"
 
     def test_hint_given_to_expect_output_wins(self, tmp_path):
-        import gradbot
+        import gradcli
 
         def check():
-            gradbot.expect_output("1 0", "0 1", hint="Indexes are 0-based")
+            gradcli.expect_output("1 0", "0 1", hint="Indexes are 0-based")
 
         assert self._hint(tmp_path, check, "Try every pair") == "Indexes are 0-based"
 
     def test_generic_hint_when_nobody_wrote_one(self, tmp_path):
-        import gradbot
+        import gradcli
 
         def check():
-            gradbot.expect_output("1 0", "0 1")
+            gradcli.expect_output("1 0", "0 1")
 
         assert self._hint(tmp_path, check) == "Your output doesn't match what was expected. Check the format!"
 
     def test_check_hint_is_shown_for_sequence_exit_and_file_failures(self, tmp_path):
-        import gradbot
-        from gradbot.api import RunResult
+        import gradcli
+        from gradcli.api import RunResult
 
         def seq():
-            gradbot.expect_sequence("3 2 1", [1, 2, 3])
+            gradcli.expect_sequence("3 2 1", [1, 2, 3])
 
         def exit_code():
-            gradbot.expect_exit(RunResult("", "", 1, False))
+            gradcli.expect_exit(RunResult("", "", 1, False))
 
         def missing():
-            gradbot.file_exists("out.txt")
+            gradcli.file_exists("out.txt")
 
         for func in (seq, exit_code, missing):
             assert self._hint(tmp_path, func, "Author hint") == "Author hint"

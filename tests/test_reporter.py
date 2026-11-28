@@ -1,15 +1,15 @@
-"""Tests for gradbot.reporter — output formatting, colors, encouragement."""
+"""Tests for gradcli.reporter — output formatting, colors, encouragement."""
 
 import io
 
-from gradbot.reporter import (
+from gradcli.reporter import (
     _Colors,
     _get_encouragement,
     _progress_bar,
     render,
     render_compile_error,
 )
-from gradbot.result import CheckResult, SuiteResult
+from gradcli.result import CheckResult, SuiteResult
 
 
 def _make_check(status="pass", name="Test check", hint=None, points=1, cause=None):

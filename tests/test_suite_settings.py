@@ -8,32 +8,32 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.cli import main
-from gradbot.loader import LoadError, load_suite_config
-from gradbot.reporter import render
-from gradbot.result import CheckResult, SuiteResult
-from gradbot.visibility import student_payload
+from gradcli.cli import main
+from gradcli.loader import LoadError, load_suite_config
+from gradcli.reporter import render
+from gradcli.result import CheckResult, SuiteResult
+from gradcli.visibility import student_payload
 
 _SLOW = "import time\ntime.sleep(2)\nprint('done')\n"
 
 _DEFAULT_TIMEOUT_CHECK = """\
-import gradbot
+import gradcli
 
-@gradbot.check("finishes", points=1, hint="Too slow")
+@gradcli.check("finishes", points=1, hint="Too slow")
 def test_finishes():
-    result = gradbot.run()
+    result = gradcli.run()
     if result.timed_out:
-        raise gradbot.CheckFailure("timed out", hint="Too slow")
-    gradbot.expect_output(result.stdout, "done")
+        raise gradcli.CheckFailure("timed out", hint="Too slow")
+    gradcli.expect_output(result.stdout, "done")
 """
 
 _EXPLICIT_TIMEOUT_CHECK = """\
-import gradbot
+import gradcli
 
-@gradbot.check("finishes", points=1)
+@gradcli.check("finishes", points=1)
 def test_finishes():
-    result = gradbot.run(timeout=10)
-    gradbot.expect_output(result.stdout, "done")
+    result = gradcli.run(timeout=10)
+    gradcli.expect_output(result.stdout, "done")
 """
 
 
@@ -88,11 +88,11 @@ def test_an_explicit_timeout_in_the_check_wins(tmp_path):
 _HANG = "while True:\n    pass\n"
 
 _OUTPUT_ONLY_CHECK = """\
-import gradbot
+import gradcli
 
-@gradbot.check("prints done", points=1{check_hint})
+@gradcli.check("prints done", points=1{check_hint})
 def test_prints_done():
-    gradbot.expect_output(gradbot.run(timeout=0.5).stdout, "done"{call_hint})
+    gradcli.expect_output(gradcli.run(timeout=0.5).stdout, "done"{call_hint})
 """
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.policy import (
+from gradcli.policy import (
     WORKFLOW_TEXT,
     Identity,
     PolicyError,
@@ -23,7 +23,7 @@ from gradbot.policy import (
     status_comment,
     submit_once,
 )
-from gradbot.result import CheckResult, SuiteResult
+from gradcli.result import CheckResult, SuiteResult
 
 
 def _zip(members: dict[str, bytes]) -> bytes:
@@ -304,7 +304,7 @@ def test_roster_tracks_id_not_login_case():
 
 
 def test_submit_accepts_every_extension_the_compiler_accepts():
-    from gradbot.compiler import _EXTENSION_MAP
+    from gradcli.compiler import _EXTENSION_MAP
 
     names = {f"solution{ext}": b"x" for ext in _EXTENSION_MAP}
     assert set(safe_source_files(_zip(names))) == set(names)

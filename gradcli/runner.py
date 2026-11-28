@@ -1,5 +1,5 @@
 """
-Check runner for GradBot.
+Check runner for GradCLI.
 
 Executes checks in dependency order, handles isolation (temp dir per check),
 catches all exceptions, and produces a SuiteResult.
@@ -12,12 +12,12 @@ import time
 import traceback
 from pathlib import Path
 
-from gradbot import api
-from gradbot.compiler import CompileResult, get_run_command, restrict_languages
-from gradbot.loader import CheckFunction, SuiteConfig
-from gradbot.result import CheckResult, Mode, SuiteResult
-from gradbot.sandbox import IMAGES, container_command
-from gradbot.workspace import copy_solution
+from gradcli import api
+from gradcli.compiler import CompileResult, get_run_command, restrict_languages
+from gradcli.loader import CheckFunction, SuiteConfig
+from gradcli.result import CheckResult, Mode, SuiteResult
+from gradcli.sandbox import IMAGES, container_command
+from gradcli.workspace import copy_solution
 
 
 def run_suite(
@@ -139,7 +139,7 @@ def _run_single_check(
 
     try:
         # Create isolated working directory
-        with tempfile.TemporaryDirectory(prefix="gradbot_") as temp_dir:
+        with tempfile.TemporaryDirectory(prefix="gradcli_") as temp_dir:
             work_dir = Path(temp_dir)
 
             # Copy student's files into the temp dir
@@ -269,7 +269,7 @@ def _run_single_check(
             slug=check.slug,
             status="error",
             description=check.name,
-            hint="GradBot had trouble setting up this check. Ask your teacher for help!",
+            hint="GradCLI had trouble setting up this check. Ask your teacher for help!",
             cause=f"Setup error: {type(e).__name__}: {e}",
             duration_ms=elapsed_ms,
             points=check.points,

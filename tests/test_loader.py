@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.loader import LoadError, load_checks, load_suite_config
+from gradcli.loader import LoadError, load_checks, load_suite_config
 
 
 def _suite(tmp_path: Path, checks: str, suite: str = 'problem:\n  name: "P"\n  topic: "T"\n') -> Path:
@@ -25,30 +25,30 @@ def _names(tmp_path: Path, checks: str) -> list[str]:
 
 def test_independent_checks_keep_declaration_order(tmp_path):
     checks = (
-        "import gradbot\n"
-        "@gradbot.check('c')\ndef c(): pass\n"
-        "@gradbot.check('a')\ndef a(): pass\n"
-        "@gradbot.check('b')\ndef b(): pass\n"
+        "import gradcli\n"
+        "@gradcli.check('c')\ndef c(): pass\n"
+        "@gradcli.check('a')\ndef a(): pass\n"
+        "@gradcli.check('b')\ndef b(): pass\n"
     )
     assert _names(tmp_path, checks) == ["c", "a", "b"]
 
 
 def test_a_dependency_runs_before_its_dependents(tmp_path):
     checks = (
-        "import gradbot\n"
-        "@gradbot.check('edge', depends_on='basic')\ndef edge(): pass\n"
-        "@gradbot.check('perf', depends_on='basic')\ndef perf(): pass\n"
-        "@gradbot.check('basic')\ndef basic(): pass\n"
+        "import gradcli\n"
+        "@gradcli.check('edge', depends_on='basic')\ndef edge(): pass\n"
+        "@gradcli.check('perf', depends_on='basic')\ndef perf(): pass\n"
+        "@gradcli.check('basic')\ndef basic(): pass\n"
     )
     assert _names(tmp_path, checks) == ["basic", "edge", "perf"]
 
 
 def test_chain_of_dependencies(tmp_path):
     checks = (
-        "import gradbot\n"
-        "@gradbot.check('3', depends_on='two')\ndef three(): pass\n"
-        "@gradbot.check('2', depends_on='one')\ndef two(): pass\n"
-        "@gradbot.check('1')\ndef one(): pass\n"
+        "import gradcli\n"
+        "@gradcli.check('3', depends_on='two')\ndef three(): pass\n"
+        "@gradcli.check('2', depends_on='one')\ndef two(): pass\n"
+        "@gradcli.check('1')\ndef one(): pass\n"
     )
     assert _names(tmp_path, checks) == ["one", "two", "three"]
 
@@ -58,9 +58,9 @@ def test_chain_of_dependencies(tmp_path):
 
 def test_cycle_is_refused_with_the_names_involved(tmp_path):
     checks = (
-        "import gradbot\n"
-        "@gradbot.check('a', depends_on='b')\ndef a(): pass\n"
-        "@gradbot.check('b', depends_on='a')\ndef b(): pass\n"
+        "import gradcli\n"
+        "@gradcli.check('a', depends_on='b')\ndef a(): pass\n"
+        "@gradcli.check('b', depends_on='a')\ndef b(): pass\n"
     )
     with pytest.raises(LoadError, match="Circular dependency") as raised:
         load_checks(_suite(tmp_path, checks))
@@ -68,22 +68,22 @@ def test_cycle_is_refused_with_the_names_involved(tmp_path):
 
 
 def test_self_dependency_is_a_cycle(tmp_path):
-    checks = "import gradbot\n@gradbot.check('a', depends_on='a')\ndef a(): pass\n"
+    checks = "import gradcli\n@gradcli.check('a', depends_on='a')\ndef a(): pass\n"
     with pytest.raises(LoadError, match="Circular dependency"):
         load_checks(_suite(tmp_path, checks))
 
 
 def test_unknown_dependency_is_refused(tmp_path):
-    checks = "import gradbot\n@gradbot.check('a', depends_on='nope')\ndef a(): pass\n"
+    checks = "import gradcli\n@gradcli.check('a', depends_on='nope')\ndef a(): pass\n"
     with pytest.raises(LoadError, match="depends on 'nope'"):
         load_checks(_suite(tmp_path, checks))
 
 
 def test_two_checks_with_the_same_function_name_are_refused_by_name(tmp_path):
     checks = (
-        "import gradbot\n"
-        "@gradbot.check('first')\ndef test_basic(): pass\n"
-        "@gradbot.check('second')\ndef test_basic(): pass\n"
+        "import gradcli\n"
+        "@gradcli.check('first')\ndef test_basic(): pass\n"
+        "@gradcli.check('second')\ndef test_basic(): pass\n"
     )
     with pytest.raises(LoadError, match="test_basic") as raised:
         load_checks(_suite(tmp_path, checks))
@@ -91,14 +91,14 @@ def test_two_checks_with_the_same_function_name_are_refused_by_name(tmp_path):
 
 
 def test_negative_points_are_refused(tmp_path):
-    checks = "import gradbot\n@gradbot.check('a', points=-1)\ndef a(): pass\n"
+    checks = "import gradcli\n@gradcli.check('a', points=-1)\ndef a(): pass\n"
     with pytest.raises(LoadError, match="points"):
         load_checks(_suite(tmp_path, checks))
 
 
 def test_checks_file_with_a_syntax_error(tmp_path):
     with pytest.raises(LoadError, match="Error importing checks.py"):
-        load_checks(_suite(tmp_path, "import gradbot\ndef broken(:\n"))
+        load_checks(_suite(tmp_path, "import gradcli\ndef broken(:\n"))
 
 
 def test_checks_file_that_raises_on_import(tmp_path):
@@ -108,7 +108,7 @@ def test_checks_file_that_raises_on_import(tmp_path):
 
 def test_checks_file_without_checks(tmp_path):
     with pytest.raises(LoadError, match="No checks found"):
-        load_checks(_suite(tmp_path, "import gradbot\n"))
+        load_checks(_suite(tmp_path, "import gradcli\n"))
 
 
 def test_missing_checks_file(tmp_path):
@@ -122,8 +122,8 @@ def test_a_failed_import_does_not_leak_checks_into_the_next_load(tmp_path):
     bad.mkdir()
     good = tmp_path / "good"
     good.mkdir()
-    _suite(bad, "import gradbot\n@gradbot.check('leak')\ndef leak(): pass\nraise RuntimeError('x')\n")
-    _suite(good, "import gradbot\n@gradbot.check('ok')\ndef ok(): pass\n")
+    _suite(bad, "import gradcli\n@gradcli.check('leak')\ndef leak(): pass\nraise RuntimeError('x')\n")
+    _suite(good, "import gradcli\n@gradcli.check('ok')\ndef ok(): pass\n")
 
     with pytest.raises(LoadError):
         load_checks(bad)
@@ -179,9 +179,9 @@ def test_checks_can_read_data_files_next_to_them(tmp_path):
     (tmp_path / "expected" / "large.txt").write_text("42\n", encoding="utf-8")
     checks = (
         "from pathlib import Path\n"
-        "import gradbot\n"
+        "import gradcli\n"
         "EXPECTED = (Path(__file__).parent / 'expected' / 'large.txt').read_text().strip()\n"
-        "@gradbot.check('reads data')\n"
+        "@gradcli.check('reads data')\n"
         "def reads():\n"
         "    assert EXPECTED == '42'\n"
     )

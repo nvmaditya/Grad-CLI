@@ -1,4 +1,4 @@
-# Contributing to GradBot
+# Contributing to GradCLI
 
 Thanks for helping. This page is how to get a working checkout, what the
 tests expect, and what a change needs before it is merged.
@@ -6,7 +6,7 @@ tests expect, and what a change needs before it is merged.
 ## Set up
 
 ```bash
-git clone https://github.com/nvmaditya/gradbot && cd gradbot
+git clone https://github.com/nvmaditya/Grad-CLI && cd Grad-CLI
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
@@ -21,7 +21,7 @@ those tests skip with a reason.
 ## Before you open a pull request
 
 ```bash
-ruff check gradbot tests
+ruff check gradcli tests
 mypy
 pytest --cov
 ```
@@ -48,17 +48,17 @@ All three must pass. CI runs the same commands on Python 3.10–3.14.
 | One area | `pytest tests/test_practice_fetch.py -v` |
 | End to end only | `pytest -m e2e` |
 | Docker sandbox | `pytest -m docker` (needs a Docker daemon) |
-| Live smoke tests | `GRADBOT_LIVE=1 pytest -m live` (add `GRADBOT_CLIENT_ID` / `GRADBOT_APP_TOKEN` for the parts that need them) |
-| Fail instead of skip on a missing toolchain | `GRADBOT_REQUIRE_TOOLCHAINS=gcc,g++,jdk,docker pytest` |
+| Live smoke tests | `GRADCLI_LIVE=1 pytest -m live` (add `GRADCLI_CLIENT_ID` / `GRADCLI_APP_TOKEN` for the parts that need them) |
+| Fail instead of skip on a missing toolchain | `GRADCLI_REQUIRE_TOOLCHAINS=gcc,g++,jdk,docker pytest` |
 
 ## Code
 
-- Environment variables are read only in `gradbot/config.py`. A new one also
+- Environment variables are read only in `gradcli/config.py`. A new one also
   goes in `VARIABLES` and `.env.example`.
 - An error the user can fix is a `UserError` with a message that says what
   to do. The CLI prints it without a traceback.
 - New Python files start with `# SPDX-License-Identifier: GPL-3.0-only`.
-- Add a runtime dependency only with a good reason. GradBot needs only PyYAML.
+- Add a runtime dependency only with a good reason. GradCLI needs only PyYAML.
 
 ## Commits
 
@@ -68,5 +68,5 @@ what was wrong and how you know it is fixed.
 
 ## License
 
-GradBot is GPL-3.0-only. By contributing you agree your contribution is
+GradCLI is GPL-3.0-only. By contributing you agree your contribution is
 under the same license.

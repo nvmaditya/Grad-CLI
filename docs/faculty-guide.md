@@ -1,11 +1,11 @@
-# GradBot for faculty
+# GradCLI for faculty
 
 You write two check files per problem. Students run the public one
 (`checks.py`) on their own computers. The hidden one (`checks_hidden.py`)
 runs on your computer and, for graded submits, on a grader that students
 cannot read. Students never receive a copy of it.
 
-Install GradBot the same way students do (see the
+Install GradCLI the same way students do (see the
 [student guide](student-guide.md#install)). Docker is needed only if you run
 the grader's sandbox yourself; for Java submissions that also needs JDK 21 or
 newer, because Java is compiled for the sandbox image's Java 21 runtime
@@ -57,7 +57,7 @@ grade publish problems/arrays/two_sum \
 `publish` refuses a slug that is not `topic/problem`, and stops without
 writing anything if the samples tree already contains a `checks_hidden.py`
 anywhere. Commit and push both trees with the tool you already use, then tell
-students the samples repo name (`GRADBOT_PUBLIC_REPO`).
+students the samples repo name (`GRADCLI_PUBLIC_REPO`).
 
 ## Graded submits: what exists and what you deploy
 
@@ -69,25 +69,25 @@ grade login  ──────────────────────�
 grade submit ──zip + token──▶ accept_zip()
                               ├ identity: GET /user with the student token
                               ├ roster check by numeric id
-                              ├ create refs/gradbot/slots/<slug>/<id>  (the lock)
+                              ├ create refs/gradcli/slots/<slug>/<id>  (the lock)
                               ├ commit the files to the submissions repo
                               └ dispatch grade.yml in the tests repo ──▶ hidden checks in Docker
 ```
 
 **In this repository and tested:** the `login` and `submit` client, the
-submit rules in `gradbot.policy.accept_zip`, `grade roster add`,
+submit rules in `gradcli.policy.accept_zip`, `grade roster add`,
 `grade reset`, and the `grade.yml` template.
 
 **Not in this repository:** the course App, the service at
-`GRADBOT_SUBMIT_URL`. Nothing here listens on that URL. Until you deploy one,
+`GRADCLI_SUBMIT_URL`. Nothing here listens on that URL. Until you deploy one,
 `grade submit` tells students graded submits are not on yet.
 
 The App receives a `POST` with the zip as the body,
-`Authorization: Bearer <student token>` and `X-Gradbot-Slug: topic/problem`,
+`Authorization: Bearer <student token>` and `X-GradCLI-Slug: topic/problem`,
 and calls:
 
 ```python
-from gradbot.policy import accept_zip, parse_roster
+from gradcli.policy import accept_zip, parse_roster
 
 result = accept_zip(ops, token, slug, zip_bytes, parse_roster(roster_yml_text))
 # result.accepted, result.reason ("accepted", "not on roster", "already submitted", "retry", ...)
@@ -111,10 +111,10 @@ exactly this, driven by the real `grade` command. Use it as the reference.
 ### Roster and second chances
 
 ```bash
-export GRADBOT_APP_TOKEN=...                       # faculty token, never on a student machine
+export GRADCLI_APP_TOKEN=...                       # faculty token, never on a student machine
 grade roster add octocat --roster roster.yml       # looks up the numeric id on GitHub
 
-export GRADBOT_SUBMISSIONS_REPO=your-org/course-submissions
+export GRADCLI_SUBMISSIONS_REPO=your-org/course-submissions
 grade reset octocat arrays/two_sum                 # deletes the slot ref: one more submit
 ```
 
@@ -127,10 +127,10 @@ keeps its place and a typed id can never enroll the wrong person.
 runs only on `workflow_dispatch` with `slug`, `user_id` and
 `submission_path`, and:
 
-1. checks out the tests repo and the submission (with `GRADBOT_APP_TOKEN`,
+1. checks out the tests repo and the submission (with `GRADCLI_APP_TOKEN`,
    only in that step, and without leaving credentials in `.git/config`),
 2. installs Python 3.12, JDK 21 (Java is compiled on the runner with
-   `--release 21` for the sandbox image's Java 21 runtime) and GradBot,
+   `--release 21` for the sandbox image's Java 21 runtime) and GradCLI,
 3. runs `grade dev --sandbox docker` with every token cleared: the student
    program runs in a container with no network, 512 MB, 256 processes, as a
    non-root user, with only the solution folder mounted,
@@ -138,10 +138,10 @@ runs only on `workflow_dispatch` with `slug`, `user_id` and
    the student's program fails,
 5. keeps `faculty.json` and `student.json` as a run artifact.
 
-Set on the tests repo: the secret `GRADBOT_APP_TOKEN`, and the variable
-`GRADBOT_SUBMISSIONS_REPO`. The workflow installs
-`gradbot @ git+https://github.com/nvmaditya/gradbot@v1.0.0`. That tag must
-exist, or set the repository variable `GRADBOT_PIP_SPEC` to another pip
+Set on the tests repo: the secret `GRADCLI_APP_TOKEN`, and the variable
+`GRADCLI_SUBMISSIONS_REPO`. The workflow installs
+`gradcli @ git+https://github.com/nvmaditya/Grad-CLI@v1.0.0`. That tag must
+exist, or set the repository variable `GRADCLI_PIP_SPEC` to another pip
 requirement (a fork, a commit).
 
 The template's structure is tested, and a Docker-only test runs its Grade

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.cli import grade_dev
+from gradcli.cli import grade_dev
 from tests.samples_repo import TWO_SUM_CHECKS, TWO_SUM_SOLUTION, TWO_SUM_SUITE
 from tests.test_languages import C_TWO_SUM, JAVA_TWO_SUM
 from tests.toolchains import needs_docker, needs_gcc, needs_jdk, with_marks
@@ -48,11 +48,11 @@ def test_java_solution_runs_in_the_container(tmp_path):
 
 
 _ECHO_CHECK = """\
-import gradbot
+import gradcli
 
-@gradbot.check("probe", points=1)
+@gradcli.check("probe", points=1)
 def test_probe():
-    gradbot.expect_output(gradbot.run().stdout, "{expected}")
+    gradcli.expect_output(gradcli.run().stdout, "{expected}")
 """
 
 
@@ -69,24 +69,24 @@ def test_the_container_has_no_network(tmp_path):
 
 
 def test_the_container_cannot_see_the_graders_tokens(tmp_path, monkeypatch):
-    monkeypatch.setenv("GRADBOT_APP_TOKEN", "faculty-secret")
-    probe = "import os\nprint(os.environ.get('GRADBOT_APP_TOKEN', 'absent'))\n"
+    monkeypatch.setenv("GRADCLI_APP_TOKEN", "faculty-secret")
+    probe = "import os\nprint(os.environ.get('GRADCLI_APP_TOKEN', 'absent'))\n"
     assert _grade(tmp_path, "solution.py", probe, _ECHO_CHECK.format(expected="absent")) == 0
 
 
 def test_a_timed_out_container_is_removed(tmp_path):
     checks = (
-        "import gradbot\n\n"
-        "@gradbot.check('loops', points=1)\n"
+        "import gradcli\n\n"
+        "@gradcli.check('loops', points=1)\n"
         "def test_loops():\n"
-        "    assert gradbot.run(timeout=2).timed_out\n"
+        "    assert gradcli.run(timeout=2).timed_out\n"
     )
     assert _grade(tmp_path, "solution.py", "while True:\n    pass\n", checks) == 0
     # --rm removes the killed container asynchronously; give it a few seconds.
     deadline = time.monotonic() + 10
     while True:
         left = subprocess.run(
-            ["docker", "ps", "-aq", "--filter", "name=gradbot-"], capture_output=True, text=True,
+            ["docker", "ps", "-aq", "--filter", "name=gradcli-"], capture_output=True, text=True,
         ).stdout.split()
         if left == [] or time.monotonic() > deadline:
             break

@@ -1,5 +1,5 @@
 """
-Slug resolution for GradBot.
+Slug resolution for GradCLI.
 
 Parses a slug like ``practice/arrays/two_sum`` or ``practice/trees/inorder@v2``
 and resolves it to a git origin URL + metadata for fetching via git.
@@ -14,9 +14,9 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from gradbot import config
-from gradbot.errors import UserError
-from gradbot.result import Mode
+from gradcli import config
+from gradcli.errors import UserError
+from gradcli.result import Mode
 
 # Slug pattern: mode/topic/problem[@ref]. A ref may not start with "-" (it
 # would reach git as an option) and may not contain "..".
@@ -110,7 +110,7 @@ def resolve(slug: str) -> ResolvedSlug:
 
     Raises:
         SlugError: if the slug is malformed or asks for hidden tests
-        ConfigError: if GRADBOT_PUBLIC_REPO is malformed
+        ConfigError: if GRADCLI_PUBLIC_REPO is malformed
     """
     parts = parse_slug(slug)
 

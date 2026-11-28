@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.compiler import (
+from gradcli.compiler import (
     CompileResult,
     _extract_friendly_error,
     _find_java_main_class,
@@ -38,7 +38,7 @@ def test_compiler_timeout_is_reported(tmp_path, monkeypatch, filename):
     def slow(cmd, **kwargs):
         raise subprocess.TimeoutExpired(cmd, 30)
 
-    monkeypatch.setattr("gradbot.compiler.subprocess.run", slow)
+    monkeypatch.setattr("gradcli.compiler.subprocess.run", slow)
     result = compile_solution(tmp_path)
     assert result.success is False
     assert "took too long" in result.friendly_error
@@ -50,7 +50,7 @@ def test_java_compile_error_from_javac_output(tmp_path, monkeypatch):
     def javac(cmd, **kwargs):
         return subprocess.CompletedProcess(cmd, 1, "", "Solution.java:1: error: reached end of file\n")
 
-    monkeypatch.setattr("gradbot.compiler.subprocess.run", javac)
+    monkeypatch.setattr("gradcli.compiler.subprocess.run", javac)
     result = compile_solution(tmp_path)
     assert result.friendly_error.startswith("Hmm, your code has an error on line 1.")
     assert "reached end of file" in result.friendly_error

@@ -9,11 +9,11 @@ import zipfile
 
 import pytest
 
-from gradbot import cli
-from gradbot.errors import UserError
-from gradbot.policy import PolicyError, add_roster_entry, parse_roster, safe_source_files
-from gradbot.reporter import _supports_color, render
-from gradbot.result import CheckResult, SuiteResult
+from gradcli import cli
+from gradcli.errors import UserError
+from gradcli.policy import PolicyError, add_roster_entry, parse_roster, safe_source_files
+from gradcli.reporter import _supports_color, render
+from gradcli.result import CheckResult, SuiteResult
 
 # ── reporter ──────────────────────────────────────────────────────────
 
@@ -152,16 +152,16 @@ def test_user_errors_from_the_legacy_command_are_printed(monkeypatch, capsys, tm
 
 
 def test_a_failure_while_preparing_a_check_is_a_grader_error(tmp_path, monkeypatch):
-    from gradbot.compiler import compile_solution
-    from gradbot.loader import CheckFunction, SuiteConfig
-    from gradbot.runner import run_suite
+    from gradcli.compiler import compile_solution
+    from gradcli.loader import CheckFunction, SuiteConfig
+    from gradcli.runner import run_suite
 
     (tmp_path / "solution.py").write_text("print(1)\n", encoding="utf-8")
 
     def broken_copy(*args, **kwargs):
         raise OSError("disk full")
 
-    monkeypatch.setattr("gradbot.runner.copy_solution", broken_copy)
+    monkeypatch.setattr("gradcli.runner.copy_solution", broken_copy)
     result = run_suite(
         SuiteConfig(), [CheckFunction(func=lambda: None, name="c", slug="c")],
         tmp_path, compile_solution(tmp_path), "practice",
@@ -232,37 +232,37 @@ def test_empty_roster_and_replacing_a_row():
 
 
 def test_pull_failure_and_timeout_are_user_errors(monkeypatch):
-    from gradbot.sandbox import ensure_image
+    from gradcli.sandbox import ensure_image
 
     def missing_image(cmd, **kwargs):
         if cmd[1] == "image":
             return subprocess.CompletedProcess(cmd, 1, "", "")
         return subprocess.CompletedProcess(cmd, 1, "", "manifest unknown")
 
-    monkeypatch.setattr("gradbot.sandbox.subprocess.run", missing_image)
+    monkeypatch.setattr("gradcli.sandbox.subprocess.run", missing_image)
     with pytest.raises(UserError, match="manifest unknown"):
         ensure_image("nope:1")
 
     def slow(cmd, **kwargs):
         raise subprocess.TimeoutExpired(cmd, 900)
 
-    monkeypatch.setattr("gradbot.sandbox.subprocess.run", slow)
+    monkeypatch.setattr("gradcli.sandbox.subprocess.run", slow)
     with pytest.raises(UserError, match="Timed out pulling"):
         ensure_image("nope:1")
 
 
 def test_kill_never_raises(monkeypatch):
-    from gradbot.sandbox import kill
+    from gradcli.sandbox import kill
 
     def gone(cmd, **kwargs):
         raise OSError("docker vanished")
 
-    monkeypatch.setattr("gradbot.sandbox.subprocess.run", gone)
-    kill("gradbot-123")
+    monkeypatch.setattr("gradcli.sandbox.subprocess.run", gone)
+    kill("gradcli-123")
 
 
 def test_no_container_command_for_an_unknown_language():
-    from gradbot.sandbox import container_command
+    from gradcli.sandbox import container_command
 
     with pytest.raises(ValueError):
         container_command("rust", "main")
@@ -272,14 +272,14 @@ def test_no_container_command_for_an_unknown_language():
 
 
 def test_unclassified_git_failure_shows_gits_message(monkeypatch):
-    from gradbot.fetcher import FetchError, fetch
-    from gradbot.git import GitError
-    from gradbot.resolver import resolve
+    from gradcli.fetcher import FetchError, fetch
+    from gradcli.git import GitError
+    from gradcli.resolver import resolve
 
     def odd(**kwargs):
         raise GitError("Git command failed: git fetch", stderr="fatal: index-pack failed")
 
-    monkeypatch.setattr("gradbot.fetcher.clone_or_update", odd)
+    monkeypatch.setattr("gradcli.fetcher.clone_or_update", odd)
     with pytest.raises(FetchError, match="index-pack failed"):
         fetch(resolve("practice/arrays/two_sum"))
 

@@ -1,5 +1,5 @@
 """
-Terminal reporter for GradBot.
+Terminal reporter for GradCLI.
 
 This is the result screen for cohort students. Every run shows a clear
 verdict. The reporter handles:
@@ -20,7 +20,7 @@ import os
 import sys
 from typing import TextIO
 
-from gradbot.result import CheckResult, SuiteResult
+from gradcli.result import CheckResult, SuiteResult
 
 # ── Color support detection ───────────────────────────────────────────
 

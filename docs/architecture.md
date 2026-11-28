@@ -1,6 +1,6 @@
 # Architecture
 
-GradBot is one Python package (`gradbot`) with one runtime dependency
+GradCLI is one Python package (`gradcli`) with one runtime dependency
 (PyYAML). Everything else is the standard library plus the `git`, compiler
 and (for the grader) `docker` programs.
 
@@ -11,31 +11,31 @@ flowchart LR
     subgraph cli["cli.py"]
         A["grade run arrays/two_sum"]
     end
-    A --> B["config.py<br/>read GRADBOT_* now"]
+    A --> B["config.py<br/>read GRADCLI_* now"]
     B --> C["resolver.py<br/>slug → repo, ref, cache path"]
-    C --> D["fetcher.py + git.py<br/>shallow fetch of one ref<br/>refs/gradbot-cache/&lt;ref&gt;"]
+    C --> D["fetcher.py + git.py<br/>shallow fetch of one ref<br/>refs/gradcli-cache/&lt;ref&gt;"]
     D --> E["loader.py<br/>suite.yaml + checks.py<br/>dependency order"]
     E --> F["workspace.py<br/>private copy of the solution"]
     F --> G["compiler.py<br/>detect language, compile"]
     G --> H["runner.py<br/>each check in a fresh temp dir"]
-    H --> I["api.py<br/>gradbot.run() / expect_*()"]
+    H --> I["api.py<br/>gradcli.run() / expect_*()"]
     I -.->|"--sandbox docker"| J["sandbox.py<br/>docker run --network none"]
     H --> K["reporter.py<br/>✓ ✗ ○, score, hints"]
     H --> L["visibility.py<br/>faculty / student JSON"]
 ```
 
 1. **`cli.py`** parses the command and owns the one top-level error handler.
-2. **`config.py`** reads every `GRADBOT_*` variable when the command runs, and
+2. **`config.py`** reads every `GRADCLI_*` variable when the command runs, and
    refuses malformed ones by name.
 3. **`resolver.py`** turns `practice/topic/problem[@ref]` into a repo, a ref
    and a cache folder. `owner/repo` means GitHub over HTTPS; a URL or
    absolute path is used as given.
 4. **`fetcher.py` and `git.py`** shallow-fetch exactly that ref into
-   `refs/gradbot-cache/<ref>` and check it out. A network failure falls back
+   `refs/gradcli-cache/<ref>` and check it out. A network failure falls back
    to the cached copy of the same ref; a missing repo or ref never does. A
    failed first fetch removes the folder it created.
 5. **`loader.py`** parses `suite.yaml`, imports `checks.py` (without writing
-   bytecode next to it), collects the `@gradbot.check` functions, and orders
+   bytecode next to it), collects the `@gradcli.check` functions, and orders
    them with Kahn's algorithm. Duplicate names, unknown dependencies and
    cycles are load errors.
 6. **`workspace.py`** copies the student's folder (without dotfiles or
@@ -89,12 +89,12 @@ flowchart LR
 Every error a user can cause or fix (bad config, missing repo, broken
 `suite.yaml`, a GitHub refusal, a network failure) is a `UserError`
 subclass. `cli.main` prints its message after `❌` and exits 1. Anything else
-is a bug: the handler prints "GradBot ran into an unexpected problem" and the
+is a bug: the handler prints "GradCLI ran into an unexpected problem" and the
 error, with the traceback only under `--verbose`. Output streams are set to
 replace characters the terminal can't encode, so even that message prints on
 an ASCII console.
 
-Inside a run, nothing a check does can crash GradBot: a failed expectation
+Inside a run, nothing a check does can crash GradCLI: a failed expectation
 is `fail`, an exception in the check is `error`, and a compile failure skips
 every check.
 
@@ -105,22 +105,22 @@ every check.
 | Hidden checks never reach a student | `grade run` refuses a suite or solution folder containing `checks_hidden.py`; `publish` copies it to the tests tree only and refuses a samples tree that has one; student JSON drops `cause` and `log`; assert messages never become hints. |
 | Student code can't read secrets | The child environment drops names containing TOKEN, SECRET, PASSWORD, CREDENTIAL, API_KEY or PRIVATE_KEY. The grader workflow also clears its tokens, and Docker passes no host environment. |
 | Student code can't reach the network (grader) | `docker run --network none`, one mount, memory, pid and CPU limits, `no-new-privileges`, non-root. |
-| A student can submit only once | The slot ref `refs/gradbot/slots/<slug>/<id>` is created atomically before anything else; the id comes from GitHub, never from the request. |
+| A student can submit only once | The slot ref `refs/gradcli/slots/<slug>/<id>` is created atomically before anything else; the id comes from GitHub, never from the request. |
 | Tokens stay put | The login token is stored mode 0600 outside the solution folder and sent only over HTTPS. git never prompts for credentials. |
 
 ## Check dependency graph
 
 ```python
-@gradbot.check("Compiles", points=0)
+@gradcli.check("Compiles", points=0)
 def test_compiles(): ...
 
-@gradbot.check("Basic case", depends_on="test_compiles")
+@gradcli.check("Basic case", depends_on="test_compiles")
 def test_basic(): ...
 
-@gradbot.check("Edge case", depends_on="test_basic")
+@gradcli.check("Edge case", depends_on="test_basic")
 def test_edge(): ...
 
-@gradbot.check("Performance", depends_on="test_basic")
+@gradcli.check("Performance", depends_on="test_basic")
 def test_performance(): ...
 ```
 

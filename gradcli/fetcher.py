@@ -1,9 +1,9 @@
 """
-Test suite fetcher for GradBot.
+Test suite fetcher for GradCLI.
 
 Fetches problem suites from the public samples repo with a shallow git fetch.
 
-Local clones are stored at ``$GRADBOT_LOCAL_DIR/{owner}/{repo}/`` and updated
+Local clones are stored at ``$GRADCLI_LOCAL_DIR/{owner}/{repo}/`` and updated
 on each run (unless ``--offline``). A network failure falls back to the copy
 of the *same* ref downloaded earlier; a missing repo or ref never does.
 """
@@ -14,11 +14,11 @@ import logging
 import sys
 from pathlib import Path
 
-from gradbot.errors import UserError
-from gradbot.git import GitError, checkout_cached, clone_or_update, has_cached
-from gradbot.resolver import ResolvedSlug
+from gradcli.errors import UserError
+from gradcli.git import GitError, checkout_cached, clone_or_update, has_cached
+from gradcli.resolver import ResolvedSlug
 
-logger = logging.getLogger("gradbot.fetcher")
+logger = logging.getLogger("gradcli.fetcher")
 
 # Substrings of git's stderr, lowercased.
 _NETWORK_SIGNS = (
@@ -73,7 +73,7 @@ def fetch(resolved: ResolvedSlug, offline: bool = False) -> Path:
     except GitError as e:
         if offline:
             raise FetchError(
-                "You're in offline mode, but GradBot doesn't have a downloaded copy "
+                "You're in offline mode, but GradCLI doesn't have a downloaded copy "
                 f"of '{resolved.raw_slug}'.\n"
                 "Connect to the internet and try again without --offline."
             ) from e
@@ -93,7 +93,7 @@ def fetch(resolved: ResolvedSlug, offline: bool = False) -> Path:
         raise FetchError(
             f"Couldn't find the problem '{resolved.problem_path}' in {resolved.repo} "
             f"(ref {resolved.ref}).\n"
-            "Double-check the slug, and check GRADBOT_PUBLIC_REPO points at your course's samples repo."
+            "Double-check the slug, and check GRADCLI_PUBLIC_REPO points at your course's samples repo."
         )
 
     return problem_dir
@@ -160,7 +160,7 @@ def _raise_fetch_error(git_error: GitError, resolved: ResolvedSlug) -> None:
     if kind == "missing-repo":
         raise FetchError(
             f"Couldn't find the problem repo {resolved.repo}.\n"
-            "Check GRADBOT_PUBLIC_REPO: it should be the public samples repo your teacher gave you.\n"
+            "Check GRADCLI_PUBLIC_REPO: it should be the public samples repo your teacher gave you.\n"
             "Practice repos are public, so no login is needed."
         ) from git_error
     raise FetchError(

@@ -1,5 +1,5 @@
 """
-Workspace utilities for GradBot.
+Workspace utilities for GradCLI.
 
 Copy a student's folder without dotfiles or bytecode, and stage a private
 copy that compilers may write into.
@@ -36,7 +36,7 @@ def copy_solution(source: Path, dest: Path) -> None:
 @contextmanager
 def staged_solution(source: Path):
     """Yield a private copy of the student's folder that compilers may write into."""
-    with tempfile.TemporaryDirectory(prefix="gradbot_stage_") as tmpdir:
+    with tempfile.TemporaryDirectory(prefix="gradcli_stage_") as tmpdir:
         stage = Path(tmpdir) / "solution"
         copy_solution(Path(source), stage)
         yield stage

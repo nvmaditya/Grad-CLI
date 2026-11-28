@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.config import ConfigError
-from gradbot.fetcher import FetchError, fetch
-from gradbot.resolver import resolve
+from gradcli.config import ConfigError
+from gradcli.fetcher import FetchError, fetch
+from gradcli.resolver import resolve
 from tests.samples_repo import SamplesRepo, write_problem
 
-V1_CHECKS = "import gradbot\n@gradbot.check('version one')\ndef v1(): pass\n"
-V2_CHECKS = "import gradbot\n@gradbot.check('version two')\ndef v2(): pass\n"
+V1_CHECKS = "import gradcli\n@gradcli.check('version one')\ndef v1(): pass\n"
+V2_CHECKS = "import gradcli\n@gradcli.check('version two')\ndef v2(): pass\n"
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def samples(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SamplesRepo:
     write_problem(repo.work, "arrays/two_sum", checks=V1_CHECKS)
     repo.commit("v1")
     repo.publish()
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", str(repo.bare))
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", str(repo.bare))
     return repo
 
 
@@ -42,8 +42,8 @@ def test_default_practice_repo_is_the_public_demo_course():
 
 @pytest.mark.parametrize("value", ["just-a-name", "a/b/c", "owner/", "owner repo/x", "-x/y"])
 def test_malformed_practice_repo_is_refused_by_name(monkeypatch, value):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", value)
-    with pytest.raises(ConfigError, match="GRADBOT_PUBLIC_REPO"):
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", value)
+    with pytest.raises(ConfigError, match="GRADCLI_PUBLIC_REPO"):
         resolve("practice/arrays/two_sum")
 
 
@@ -52,17 +52,17 @@ def test_malformed_practice_repo_is_refused_by_name(monkeypatch, value):
     ["https://gitlab.com/acme/samples.git", "file:///srv/samples.git", "git@github.com:acme/samples.git"],
 )
 def test_practice_repo_may_be_a_url(monkeypatch, value):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", value)
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", value)
     assert resolve("practice/arrays/two_sum").git_origin == value
 
 
 def test_practice_repo_may_be_a_local_path(monkeypatch, tmp_path):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", str(tmp_path / "samples.git"))
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", str(tmp_path / "samples.git"))
     assert resolve("practice/arrays/two_sum").git_origin == str(tmp_path / "samples.git")
 
 
-def test_cache_lives_under_gradbot_local_dir(monkeypatch, tmp_path):
-    monkeypatch.setenv("GRADBOT_LOCAL_DIR", str(tmp_path / "cache"))
+def test_cache_lives_under_gradcli_local_dir(monkeypatch, tmp_path):
+    monkeypatch.setenv("GRADCLI_LOCAL_DIR", str(tmp_path / "cache"))
     path = resolve("practice/arrays/two_sum").local_path
     assert path == tmp_path / "cache" / "nvmaditya" / "gradbot-course-samples"
 
@@ -126,7 +126,7 @@ def test_unknown_ref_is_an_error_and_never_falls_back_to_main(samples):
 
 
 def test_missing_repo_is_not_reported_as_a_network_problem(tmp_path, monkeypatch):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", str(tmp_path / "no-such-repo.git"))
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", str(tmp_path / "no-such-repo.git"))
     with pytest.raises(FetchError) as raised:
         _checks_text("practice/arrays/two_sum")
     text = str(raised.value)
@@ -135,7 +135,7 @@ def test_missing_repo_is_not_reported_as_a_network_problem(tmp_path, monkeypatch
 
 
 def test_failed_first_fetch_leaves_no_cache_behind(tmp_path, monkeypatch):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", str(tmp_path / "no-such-repo.git"))
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", str(tmp_path / "no-such-repo.git"))
     resolved = resolve("practice/arrays/two_sum")
     with pytest.raises(FetchError):
         fetch(resolved)
@@ -173,7 +173,7 @@ def test_network_failure_falls_back_to_the_cache_with_a_warning(tmp_path, monkey
     write_problem(repo.work, "arrays/two_sum", checks=V1_CHECKS)
     repo.commit()
     repo.publish()
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "acme/samples")
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "acme/samples")
     # git rewrites the GitHub URL: first to the bare repo, then to a dead port.
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{repo.bare.parent.parent.as_uri()}/.insteadOf")
@@ -186,7 +186,7 @@ def test_network_failure_falls_back_to_the_cache_with_a_warning(tmp_path, monkey
 
 
 def test_network_failure_without_a_cache_says_to_check_the_connection(monkeypatch):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "acme/samples")
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "acme/samples")
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     monkeypatch.setenv("GIT_CONFIG_KEY_0", "url.http://127.0.0.1:9/.insteadOf")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/")
@@ -195,7 +195,7 @@ def test_network_failure_without_a_cache_says_to_check_the_connection(monkeypatc
 
 
 def test_git_never_waits_for_a_password(monkeypatch):
-    from gradbot.git import _git_env
+    from gradcli.git import _git_env
 
     monkeypatch.delenv("GIT_TERMINAL_PROMPT", raising=False)
     assert _git_env()["GIT_TERMINAL_PROMPT"] == "0"

@@ -47,7 +47,7 @@ Grade CLI stores the course in a private GitHub repository on a free organizatio
 - Roles are student, teacher, head_ta, and ta.
 - A test stores name, type, and points. Type is io, run, or python. Optional fields are run, expected, input, and timeout.
 - Grading is a workflow dispatch in the course repository. It checks out the course and the student's commit. The student repository has no workflow and no hidden checks.
-- The faculty token is the Actions secret `GRADE_APP_TOKEN` on the course repository only. The grade step unsets `GRADE_APP_TOKEN`, `GITHUB_TOKEN`, and `GRADBOT_APP_TOKEN` before `python -m gradbot dev`.
+- The faculty token is the Actions secret `GRADE_APP_TOKEN` on the course repository only. The grade step unsets `GRADE_APP_TOKEN`, `GITHUB_TOKEN`, and `GRADCLI_APP_TOKEN` before `python -m gradcli dev`.
 - Creating the course repository sends `private: true` and never calls a Pages URL.
 - The spending-cap call sends `spending_limit: 0`. A 403 is an advisory, and setup still succeeds.
 - Classroom teams are `gradecli-<classroom>` plus `-teacher`, `-hta`, and `-ta`. The student team is secret. Staff teams are closed.
@@ -57,7 +57,7 @@ Grade CLI stores the course in a private GitHub repository on a free organizatio
 - One score entry per user id per assignment. The entry is user id, sha, points, and total.
 - Practice commands stay as they are.
 - The license stays GPL-3.0-only. New code is a rewrite. Classroom 50 source is not copied.
-- The Python import name stays `gradbot`. The command is `grade`.
+- The Python import name stays `gradcli`. The command is `grade`.
 - No new dependency.
 
 ## Testing Decisions

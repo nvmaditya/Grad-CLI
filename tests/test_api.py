@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import gradbot
-from gradbot.api import (
+import gradcli
+from gradcli.api import (
     CheckFailure,
     OutputMismatch,
     RunResult,
@@ -22,9 +22,9 @@ from gradbot.api import (
     run,
     set_context,
 )
-from gradbot.compiler import compile_solution
-from gradbot.loader import CheckFunction, SuiteConfig
-from gradbot.runner import run_suite
+from gradcli.compiler import compile_solution
+from gradcli.loader import CheckFunction, SuiteConfig
+from gradcli.runner import run_suite
 
 
 @pytest.fixture
@@ -90,8 +90,8 @@ def test_run_unicode_works_when_the_parent_locale_is_ascii(program, monkeypatch)
 
 
 def test_run_hides_tokens_from_the_student_program(program, monkeypatch):
-    # Faculty run `grade dev` on untrusted code with GRADBOT_APP_TOKEN set.
-    monkeypatch.setenv("GRADBOT_APP_TOKEN", "faculty-secret")
+    # Faculty run `grade dev` on untrusted code with GRADCLI_APP_TOKEN set.
+    monkeypatch.setenv("GRADCLI_APP_TOKEN", "faculty-secret")
     monkeypatch.setenv("GITHUB_TOKEN", "gh-secret")
     monkeypatch.setenv("MY_API_KEY", "key-secret")
     monkeypatch.setenv("SOME_PASSWORD", "pw-secret")
@@ -100,8 +100,8 @@ def test_run_hides_tokens_from_the_student_program(program, monkeypatch):
 
 
 def test_run_keeps_ordinary_environment(program, monkeypatch):
-    monkeypatch.setenv("GRADBOT_TEST_VISIBLE", "hello")
-    program("import os\nprint(os.environ.get('GRADBOT_TEST_VISIBLE'))\n")
+    monkeypatch.setenv("GRADCLI_TEST_VISIBLE", "hello")
+    program("import os\nprint(os.environ.get('GRADCLI_TEST_VISIBLE'))\n")
     assert run().stdout == "hello\n"
 
 
@@ -249,7 +249,7 @@ def test_file_exists_without_context_is_an_internal_error():
 # ── through the runner ────────────────────────────────────────────────
 
 
-def _grade(tmp_path: Path, source: str, check) -> gradbot.result.CheckResult:
+def _grade(tmp_path: Path, source: str, check) -> gradcli.result.CheckResult:
     sol = tmp_path / "sol"
     sol.mkdir()
     (sol / "solution.py").write_text(source, encoding="utf-8")
@@ -265,7 +265,7 @@ def _grade(tmp_path: Path, source: str, check) -> gradbot.result.CheckResult:
 
 def test_invalid_utf8_output_is_a_student_failure_not_a_grader_error(tmp_path):
     def check():
-        gradbot.expect_output(gradbot.run().stdout, "0 1")
+        gradcli.expect_output(gradcli.run().stdout, "0 1")
 
     outcome = _grade(tmp_path, "import sys\nsys.stdout.buffer.write(b'\\xff\\xfe\\n')\n", check)
 

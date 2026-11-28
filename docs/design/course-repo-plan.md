@@ -2,23 +2,23 @@
 
 **Goal:** Build Grade CLI into a free course tool on a free GitHub organization: classrooms, roster, assignments, one graded submit, and scores, with no Team plan and no GitHub Pages.
 
-**Architecture:** The course is a private GitHub repo named `gradecli`. Classrooms are directories of JSON and CSV. Students get their own private repos. Grading runs in the course repo, checks out the student's tagged commit with a faculty token, and runs the existing `python -m gradbot dev` engine. Hidden checks never enter the student repo. The student repo has no workflow and no secret.
+**Architecture:** The course is a private GitHub repo named `gradecli`. Classrooms are directories of JSON and CSV. Students get their own private repos. Grading runs in the course repo, checks out the student's tagged commit with a faculty token, and runs the existing `python -m gradcli dev` engine. Hidden checks never enter the student repo. The student repo has no workflow and no secret.
 
-**Tech Stack:** Python 3.10+, pytest, PyYAML (already required), GitHub REST, GitHub Actions, the existing `gradbot` package. No new dependency. No database. No web app until session 8.
+**Tech Stack:** Python 3.10+, pytest, PyYAML (already required), GitHub REST, GitHub Actions, the existing `gradcli` package. No new dependency. No database. No web app until session 8.
 
 ## Global Constraints
 
 - License stays `GPL-3.0-only`. New files get the SPDX line `GPL-3.0-only`.
 - Do not copy source from `foundation50/classroom50`. Read behavior, write new code.
-- Product name is Grade CLI. Command is `grade`. Python import stays `gradbot`.
+- Product name is Grade CLI. Command is `grade`. Python import is `gradcli`.
 - Disk folder stays `the existing project folder` until the user renames it outside this session.
 - GitHub Free organization only. Do not call any URL containing `/pages`. Do not require `plan.name` of `team` or `enterprise`.
 - Actions spending limit is `0` dollars. Included private minutes are the free 2,000. A spike stops jobs.
 - Default submission mode stays `tag`. One grade per student per assignment.
 - Hidden checks stay in the course repo. A student repo must not contain `checks_hidden.py`, `checks.py`, or `.github/workflows`.
 - The faculty token lives only as the Actions secret `GRADE_APP_TOKEN` on `org/gradecli`. It is never written into a student repo.
-- Before the student program runs, the workflow unsets `GRADE_APP_TOKEN`, `GITHUB_TOKEN`, and `GRADBOT_APP_TOKEN`.
-- Student-visible grade text is the existing `status_comment()` in `gradbot/policy.py`. It includes hint, name, status, and points. It omits `cause` and `log`.
+- Before the student program runs, the workflow unsets `GRADE_APP_TOKEN`, `GITHUB_TOKEN`, and `GRADCLI_APP_TOKEN`.
+- Student-visible grade text is the existing `status_comment()` in `gradcli/policy.py`. It includes hint, name, status, and points. It omits `cause` and `log`.
 - Practice (`grade run`, `grade dev`) stays. This plan does not replace it.
 - Commit only when the user asks. Each session still ends with a green pytest.
 - After code changes, run `graphify update .`.
@@ -59,12 +59,12 @@ Open this file. Run the first session whose exit box is unchecked. Finish that s
 ### Session 1: Roster rows and assignment tests
 
 **Files:**
-- Modify: `gradbot/course.py`
-- Modify: `gradbot/cli.py` (`_cmd_course`, `_cmd_assignment`)
+- Modify: `gradcli/course.py`
+- Modify: `gradcli/cli.py` (`_cmd_course`, `_cmd_assignment`)
 - Test: `tests/test_course.py`
 
 **Interfaces:**
-- Consumes: `add_classroom()`, `add_assignment()`, `CourseError` in `gradbot/course.py`
+- Consumes: `add_classroom()`, `add_assignment()`, `CourseError` in `gradcli/course.py`
 - Produces:
   - `add_roster_row(root: Path, classroom: str, github_id: int, username: str, role: str = "student") -> None`
   - `add_test(root: Path, classroom: str, assignment: str, test: dict) -> None`
@@ -123,7 +123,7 @@ Expected: FAIL, `add_roster_row` is not defined.
 
 - [ ] **Step 3: Implement**
 
-Add to `gradbot/course.py`:
+Add to `gradcli/course.py`:
 
 ```python
 _ROLES = {"student", "teacher", "head_ta", "ta"}
@@ -182,7 +182,7 @@ def _classroom_dir(root: Path, classroom: str) -> Path:
 
 Use `_classroom_dir` inside `add_assignment` too, in place of the open-coded folder check.
 
-Wire CLI in `gradbot/cli.py`:
+Wire CLI in `gradcli/cli.py`:
 
 ```python
 def _cmd_course(argv: list[str]) -> None:
@@ -199,7 +199,7 @@ def _cmd_course(argv: list[str]) -> None:
     roster.add_argument("--role", default="student")
     roster.add_argument("--root", default="gradecli")
     args = parser.parse_args(argv)
-    from gradbot.course import CourseError, add_classroom, add_roster_row
+    from gradcli.course import CourseError, add_classroom, add_roster_row
     try:
         if args.action == "add":
             path = add_classroom(Path(args.root), args.slug, args.name)
@@ -225,9 +225,9 @@ Run the same pytest command. Expected: PASS.
 ### Session 2: Grade workflow text
 
 **Files:**
-- Create: `gradbot/grade_workflow.py`
+- Create: `gradcli/grade_workflow.py`
 - Test: `tests/test_grade_workflow.py`
-- Modify: `gradbot/policy.py` only if a shared constant is the least change. Prefer a new function over editing `WORKFLOW_TEXT`, which still serves `grade publish`.
+- Modify: `gradcli/policy.py` only if a shared constant is the least change. Prefer a new function over editing `WORKFLOW_TEXT`, which still serves `grade publish`.
 
 **Interfaces:**
 - Consumes: nothing from session 1 at runtime
@@ -236,7 +236,7 @@ Run the same pytest command. Expected: PASS.
 - [ ] **Step 1: Write the failing test**
 
 ```python
-from gradbot.grade_workflow import grade_workflow_text
+from gradcli.grade_workflow import grade_workflow_text
 
 
 def test_workflow_grades_in_the_course_repo_and_hides_the_token():
@@ -247,14 +247,14 @@ def test_workflow_grades_in_the_course_repo_and_hides_the_token():
     assert "actions/checkout@v4" in text
     lowered = text.lower()
     token_at = lowered.index("grade_app_token")
-    python_at = lowered.index("python -m gradbot dev")
+    python_at = lowered.index("python -m gradcli dev")
     assert token_at < python_at
     tail = text[python_at - 400:python_at]
     assert 'GRADE_APP_TOKEN: ""' in tail or "unset GRADE_APP_TOKEN" in tail
-    assert "checks_hidden.py" not in text.split("python -m gradbot dev", 1)[1]
+    assert "checks_hidden.py" not in text.split("python -m gradcli dev", 1)[1]
 ```
 
-The third assertion only checks the secret name appears before the python step. Tighten the implementation so the checkout step names `GRADE_APP_TOKEN` and the Grade step's `env` sets `GRADE_APP_TOKEN: ""`, `GITHUB_TOKEN: ""`, and `GRADBOT_APP_TOKEN: ""`.
+The third assertion only checks the secret name appears before the python step. Tighten the implementation so the checkout step names `GRADE_APP_TOKEN` and the Grade step's `env` sets `GRADE_APP_TOKEN: ""`, `GITHUB_TOKEN: ""`, and `GRADCLI_APP_TOKEN: ""`.
 
 - [ ] **Step 2: Run it and see it fail**
 
@@ -312,8 +312,8 @@ jobs:
         env:
           GRADE_APP_TOKEN: ""
           GITHUB_TOKEN: ""
-          GRADBOT_APP_TOKEN: ""
-        run: python -m gradbot dev "course/${{ inputs.slug }}" --solution submission --sandbox docker --output faculty.json --student-output student.json
+          GRADCLI_APP_TOKEN: ""
+        run: python -m gradcli dev "course/${{ inputs.slug }}" --solution submission --sandbox docker --output faculty.json --student-output student.json
 """
 ```
 
@@ -326,8 +326,8 @@ jobs:
 ### Session 3: Push the course tree
 
 **Files:**
-- Create: `gradbot/course_git.py`
-- Modify: `gradbot/cli.py` (`grade course push`)
+- Create: `gradcli/course_git.py`
+- Modify: `gradcli/cli.py` (`grade course push`)
 - Test: `tests/test_course_git.py`
 
 **Interfaces:**
@@ -362,8 +362,8 @@ def test_stage_writes_the_workflow_and_skips_pages(tmp_path: Path):
 ### Session 4: Private course repo
 
 **Files:**
-- Create: `gradbot/github_api.py`
-- Modify: `gradbot/cli.py` (`grade org init`)
+- Create: `gradcli/github_api.py`
+- Modify: `gradcli/cli.py` (`grade org init`)
 - Test: `tests/test_github_course.py`
 
 **Interfaces:**
@@ -442,8 +442,8 @@ class GitHub:
 ### Session 5: Teams and invites
 
 **Files:**
-- Modify: `gradbot/github_api.py`
-- Modify: `gradbot/cli.py` (`grade roster invite`)
+- Modify: `gradcli/github_api.py`
+- Modify: `gradcli/cli.py` (`grade roster invite`)
 - Test: `tests/test_roster_github.py`
 
 **Interfaces:**
@@ -497,8 +497,8 @@ def test_invite_uses_the_id_github_returns(monkeypatch):
 ### Session 6: Accept a starter repo
 
 **Files:**
-- Create: `gradbot/accept.py`
-- Modify: `gradbot/cli.py` (`grade accept`)
+- Create: `gradcli/accept.py`
+- Modify: `gradcli/cli.py` (`grade accept`)
 - Test: `tests/test_accept.py`
 
 **Interfaces:**
@@ -537,13 +537,13 @@ def test_starter_rejects_hidden_checks(tmp_path: Path):
 ### Session 7: Tag, grade, collect
 
 **Files:**
-- Create: `gradbot/dispatch.py`
-- Create: `gradbot/scores.py`
-- Modify: `gradbot/cli.py` (`grade submit`, `grade collect`)
+- Create: `gradcli/dispatch.py`
+- Create: `gradcli/scores.py`
+- Modify: `gradcli/cli.py` (`grade submit`, `grade collect`)
 - Test: `tests/test_grade_dispatch.py`, `tests/test_scores.py`
 
 **Interfaces:**
-- Consumes: `slot_ref()` and `status_comment()` from `gradbot/policy.py`, `grade_workflow_text()` from session 2
+- Consumes: `slot_ref()` and `status_comment()` from `gradcli/policy.py`, `grade_workflow_text()` from session 2
 - Produces:
   - `submit_body(slug: str, user_id: int, repository: str, sha: str) -> dict`
   - `record_score(root: Path, classroom: str, assignment: str, user_id: int, sha: str, points: int, total: int) -> None`
@@ -553,7 +553,7 @@ def test_starter_rejects_hidden_checks(tmp_path: Path):
 ```python
 def test_submit_body_has_no_token_and_locks_one_slot():
     body = submit_body("cs-fall/hello", 99, "acme/cs-fall-hello-ada", "abc123")
-    assert body["ref"] == "refs/gradbot/slots/cs-fall/hello/99"
+    assert body["ref"] == "refs/gradcli/slots/cs-fall/hello/99"
     assert body["inputs"]["sha"] == "abc123"
     assert body["inputs"]["repository"] == "acme/cs-fall-hello-ada"
     blob = json.dumps(body)
@@ -592,7 +592,7 @@ def test_scores_keep_points_and_drop_logs(tmp_path: Path):
 
 `record_score` creates `scores.json` with `{"schema": "gradecli/scores/v1", "assignments": {}}` when missing. A second call for the same `user_id` and assignment replaces the entry. It does not append a second grade. That is the one-slot rule.
 
-`grade submit` keeps today's local file checks. When `GRADE_COURSE_REPO` is set, it POSTs `submit_body` to `/repos/{GRADE_COURSE_REPO}/dispatches` using the student token. The student token cannot read the course repo; the dispatch endpoint is the one write it needs. If GitHub returns 403, print the 403 and do not create the slot. The existing `GRADBOT_SUBMIT_URL` zip path stays for the old tests and is unused when `GRADE_COURSE_REPO` is set.
+`grade submit` keeps today's local file checks. When `GRADE_COURSE_REPO` is set, it POSTs `submit_body` to `/repos/{GRADE_COURSE_REPO}/dispatches` using the student token. The student token cannot read the course repo; the dispatch endpoint is the one write it needs. If GitHub returns 403, print the 403 and do not create the slot. The existing `GRADCLI_SUBMIT_URL` zip path stays for the old tests and is unused when `GRADE_COURSE_REPO` is set.
 
 - [ ] **Step 4: Unit tests pass**
 

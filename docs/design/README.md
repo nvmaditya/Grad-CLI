@@ -1,6 +1,6 @@
 # Design history
 
-These are the design notes GradBot was built from. They record decisions
+These are the design notes GradCLI was built from. They record decisions
 and alternatives; they are not user documentation and may describe things
 that were never built. The README roadmap says what is planned.
 

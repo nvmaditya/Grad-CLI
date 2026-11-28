@@ -15,12 +15,12 @@ covers each feature, the bugs found and fixed, and what is still unverified.
 | Compilers | Apple clang 21 as `gcc`/`g++`; Temurin JDK 21.0.13, unpacked into a scratch folder for the Java runs |
 | Not available here | Docker, Windows, Python 3.10–3.13 interpreters, actionlint |
 | Fresh clone | `git clone -b harden` into an empty folder with `env -i` and `HOME` set to an empty folder, then the README quickstart typed exactly as written: both commands graded 4/4 and the student folder was left with only `solution.py` |
-| Suite in the fresh clone (`ede665a`) | Activated venv: **487 passed, 16 skipped**. Minimal `PATH`, venv not activated, JDK on PATH, `GRADBOT_REQUIRE_TOOLCHAINS=gcc,g++,jdk`, the CI test command: **490 passed, 2 skipped** (11 Docker/live deselected). Working tree clean afterwards. |
-| Suite after the live-run fixes (`386d53c`) | The CI test command with a JDK and `GRADBOT_REQUIRE_TOOLCHAINS=gcc,g++,jdk`: **513 passed, 2 skipped** (actionlint), 11 deselected |
-| Lint and types | `ruff check gradbot tests` clean; `mypy` (`check_untyped_defs`, `python_version = 3.10`) clean on 22 files |
-| Coverage | **96%** line and branch over `gradbot/` (96.42% at `386d53c`: 1887 statements, 542 branches) with the CI test command, including the `grade` subprocesses the end-to-end tests start. Uncovered: Windows-only branches, returns after `sys.exit`, a few defensive fallbacks |
-| Live | See [Live run](#live-run). `GRADBOT_LIVE=1 pytest -m live`: practice against the real public demo course **passed**; device-login start and user lookup **skipped** (no `GRADBOT_CLIENT_ID` / `GRADBOT_APP_TOKEN`) |
-| CI | `harden` pushed. [Run #1](https://github.com/nvmaditya/gradbot/actions/runs/41277714442) on `ede665a`: **all 9 jobs passed** (lint and types; tests on Ubuntu Python 3.10–3.14 and macOS Python 3.12; Docker sandbox; wheel). On Ubuntu 3.10: 490 passed, 2 skipped, coverage 96.38%. Docker job: 7 passed. [Run #2](https://github.com/nvmaditya/gradbot/actions/runs/41278562877) on `386d53c`: **all 9 jobs passed** on the Node 24 action majors; Docker job: 7 passed; 0 warnings (the Node 20 deprecation warnings from run #1 are gone; 9 notices about runner images remain) |
+| Suite in the fresh clone (`ede665a`) | Activated venv: **487 passed, 16 skipped**. Minimal `PATH`, venv not activated, JDK on PATH, `GRADCLI_REQUIRE_TOOLCHAINS=gcc,g++,jdk`, the CI test command: **490 passed, 2 skipped** (11 Docker/live deselected). Working tree clean afterwards. |
+| Suite after the live-run fixes (`386d53c`) | The CI test command with a JDK and `GRADCLI_REQUIRE_TOOLCHAINS=gcc,g++,jdk`: **513 passed, 2 skipped** (actionlint), 11 deselected |
+| Lint and types | `ruff check gradcli tests` clean; `mypy` (`check_untyped_defs`, `python_version = 3.10`) clean on 22 files |
+| Coverage | **96%** line and branch over `gradcli/` (96.42% at `386d53c`: 1887 statements, 542 branches) with the CI test command, including the `grade` subprocesses the end-to-end tests start. Uncovered: Windows-only branches, returns after `sys.exit`, a few defensive fallbacks |
+| Live | See [Live run](#live-run). `GRADCLI_LIVE=1 pytest -m live`: practice against the real public demo course **passed**; device-login start and user lookup **skipped** (no `GRADCLI_CLIENT_ID` / `GRADCLI_APP_TOKEN`) |
+| CI | `harden` pushed. [Run #1](https://github.com/nvmaditya/Grad-CLI/actions/runs/41277714442) on `ede665a`: **all 9 jobs passed** (lint and types; tests on Ubuntu Python 3.10–3.14 and macOS Python 3.12; Docker sandbox; wheel). On Ubuntu 3.10: 490 passed, 2 skipped, coverage 96.38%. Docker job: 7 passed. [Run #2](https://github.com/nvmaditya/Grad-CLI/actions/runs/41278562877) on `386d53c`: **all 9 jobs passed** on the Node 24 action majors; Docker job: 7 passed; 0 warnings (the Node 20 deprecation warnings from run #1 are gone; 9 notices about runner images remain) |
 
 ### Test inventory: 537 tests
 
@@ -46,7 +46,7 @@ not built, on the roadmap.
 
 | # | Feature | Code | Status | Tests |
 |---|---|---|---|---|
-| 1 | Practice from the public samples repo (`grade run`, `GradBot practice/...`) | `cli._cmd_run`, `resolver`, `fetcher`, `git` | verified, and live against GitHub | `test_practice_fetch.py`; `test_e2e.py::test_practice_*`; `test_live.py::test_practice_against_the_public_demo_course` |
+| 1 | Practice from the public samples repo (`grade run`, `gradcli practice/...`) | `cli._cmd_run`, `resolver`, `fetcher`, `git` | verified, and live against GitHub | `test_practice_fetch.py`; `test_e2e.py::test_practice_*`; `test_live.py::test_practice_against_the_public_demo_course` |
 | 2 | Pinned refs: branch, tag, full commit | `git.clone_or_update` | verified; branch and commit also live | `test_practice_fetch.py::test_tag_ref_gets_the_tagged_content_not_main`, `::test_commit_ref_gets_that_commit`, `::test_branch_ref_with_a_slash`, `::test_unknown_ref_is_an_error_and_never_falls_back_to_main` |
 | 3 | `--offline` and network fallback to the same ref | `fetcher.fetch`, `git.checkout_cached` | verified, and live | `test_practice_fetch.py::test_offline_*`, `::test_network_failure_*`, `::test_failed_first_fetch_leaves_no_cache_behind`; `test_git.py::TestCloneOrUpdate` |
 | 4 | Faculty `grade dev`: public then hidden, names the failing set | `cli.grade_dev` | verified | `test_e2e.py::test_every_bundled_problem_passes_its_sample_solution` (all 5), `::test_faculty_dev_names_the_failing_hidden_set_and_results_strip_it`; `test_cli_gate.py::test_dev_says_which_set_failed_and_strips_student_file` |
@@ -74,10 +74,10 @@ not built, on the roadmap.
 | 26 | `grade reset` | `remote.reset` | verified (fake) | `test_remote_commands.py::test_reset_*`; `test_e2e.py::test_graded_submit_round_trip` |
 | 27 | Course files: classroom, roster, assignment, tests | `course.py`, `cli._cmd_course`, `_cmd_assignment` | verified (local files) | `test_course.py`; `test_e2e.py::test_course_files_from_the_command_line` |
 | 28 | Course-repo grade workflow text | `grade_workflow.py` | structure verified; not reachable from the CLI | `test_grade_workflow.py`; `test_workflows.py` (`course` cases) |
-| 29 | Old `GradBot submit/...` refused without touching a token | `resolver.resolve` | verified | `test_cli_gate.py::test_legacy_submit_does_not_ask_for_a_token`; `test_resolver.py::TestResolve::test_submit_does_not_clone_private_tests` |
-| 30 | `--version`, `--help`, `python -m gradbot` | `cli` | verified | `test_e2e.py::test_version_and_help`, `::test_python_module_entry_point`; `test_cli_help.py::test_every_command_documents_its_arguments` |
+| 29 | Old `gradcli submit/...` refused without touching a token | `resolver.resolve` | verified | `test_cli_gate.py::test_legacy_submit_does_not_ask_for_a_token`; `test_resolver.py::TestResolve::test_submit_does_not_clone_private_tests` |
+| 30 | `--version`, `--help`, `python -m gradcli` | `cli` | verified | `test_e2e.py::test_version_and_help`, `::test_python_module_entry_point`; `test_cli_help.py::test_every_command_documents_its_arguments` |
 | 31 | Config in one place, loud errors, `.env.example` in sync | `config.py` | verified | `test_config.py`; `test_practice_fetch.py::test_malformed_practice_repo_is_refused_by_name`; `test_cli_gate.py::test_malformed_practice_repo_setting_names_the_variable` |
-| 32 | GitHub Enterprise URLs | `config`, `remote` | verified (fake) | every `test_remote_commands.py` test points `GRADBOT_GITHUB_URL` / `GRADBOT_GITHUB_API_URL` at the fake |
+| 32 | GitHub Enterprise URLs | `config`, `remote` | verified (fake) | every `test_remote_commands.py` test points `GRADCLI_GITHUB_URL` / `GRADCLI_GITHUB_API_URL` at the fake |
 | 33 | Wheel builds and installs | `pyproject.toml` | verified | Run by hand: `python -m build --wheel`, installed into a clean venv, graded a bundled problem (the CI `package` job does the same) |
 | 34 | `rich` output | — | removed | it was never imported |
 | 35 | Reference course App | — | planned | roadmap |
@@ -87,7 +87,7 @@ not built, on the roadmap.
 | 39 | Sealed pull-request grading | — | not planned | superseded by the course-repo design; `docs/design/sealed-pr-grading.md` |
 
 LLM-specific checks from the brief (prompt construction, malformed model
-output, rate limits) do not apply: GradBot calls no model. The same risks for
+output, rate limits) do not apply: GradCLI calls no model. The same risks for
 its real dependencies are covered: malformed, empty and non-JSON replies from
 GitHub and the course App, HTTP errors, refused credentials, timeouts and a
 dead network (`test_remote_commands.py`), and git failures (`test_practice_fetch.py`).
@@ -106,17 +106,17 @@ command ran against the real GitHub; nothing was faked.
 | Wrong answer, compile error, infinite loop with `--timeout 1` | 0/4 with the author's hint; "error on line 3", checks skipped; stopped after about 2 s in total. After `87547dc` the timeout hint starts "Your program was stopped at the 1-second time limit" |
 | `--output` then `grade results` | JSON written; `grade results` printed it |
 | Refs: `@main`, `@fc35be3…` (full commit), `@no-such-branch` | 4/4, 4/4, "Couldn't find 'no-such-branch'", exit 1 |
-| Unknown problem, unknown `GRADBOT_PUBLIC_REPO` | each refused by name, exit 1 |
+| Unknown problem, unknown `GRADCLI_PUBLIC_REPO` | each refused by name, exit 1 |
 | `--offline` before and after caching | refused with no copy (exit 1); 4/4 with one |
 | Network down (git pointed at a closed proxy port) | cached `main`: graded with "Using the copy downloaded earlier"; a never-cached ref: "Couldn't connect", exit 1 |
-| `checks_hidden.py` next to a student solution; old `GradBot submit/...` | both refused, exit 1 |
+| `checks_hidden.py` next to a student solution; old `gradcli submit/...` | both refused, exit 1 |
 | `grade dev` on all 5 bundled problems; two_sum in C, C++, Java | all 4/4 (C fixed as above) |
 | `grade dev` with a failing hidden check | "Hidden checks failed", exit 1; the expected answer appears 3 times in `--output` and 0 times in `--student-output` |
 | `grade publish` of `strings/reverse_words` plus a hidden check | samples tree got `checks.py` and `suite.yaml` only; tests tree also got `checks_hidden.py` and `.github/workflows/grade.yml`; `--slug ../../escape` refused |
-| Published samples pushed to branch `live-test` of `nvmaditya/gradbot-course-samples` (`82035df`), then practised from a second empty `HOME` | `@live-test` 4/4, by commit 4/4, a wrong solution 0/4 with the author's hint; `main` does not have it; the hidden check's text appears nowhere under `~/.gradbot` |
+| Published samples pushed to branch `live-test` of `nvmaditya/gradbot-course-samples` (`82035df`), then practised from a second empty `HOME` | `@live-test` 4/4, by commit 4/4, a wrong solution 0/4 with the author's hint; `main` does not have it; the hidden check's text appears nowhere under `~/.gradcli` |
 | Classroom commands exactly as the faculty guide shows | `classroom.json`, `roster.csv`, `assignments.json` written; a duplicate course refused |
 | `login`, `submit`, `roster add` without their settings | each names the missing variable, exit 1 |
-| `GRADBOT_LIVE=1 pytest -m live` | 2 passed; device-login start and user lookup skipped (no keys) |
+| `GRADCLI_LIVE=1 pytest -m live` | 2 passed; device-login start and user lookup skipped (no keys) |
 | `pytest -m e2e` (fake GitHub and fake App, real `grade` processes) | 18 passed, including login, submit, a refused second submit, reset, submit again |
 | Wheel built from the clone, installed into a clean venv | graded the Java solution 4/4 live |
 
@@ -129,7 +129,7 @@ Each one had a regression test that failed before the fix.
 | Python solutions ran `python` from PATH; scored 0 where there is none (8 tests failed outside a venv) | `a2e1fe9` |
 | Helper file run instead of `solution.py`; binaries, `.class`, `__pycache__` written into the student's folder and the suite | `66bb25b` |
 | Invalid UTF-8 output reported as a grader error; non-ASCII output crashed under an ASCII locale | `dd296c7` |
-| **Security:** the student program inherited `GRADBOT_APP_TOKEN` and other secrets from the environment | `dd296c7` |
+| **Security:** the student program inherited `GRADCLI_APP_TOKEN` and other secrets from the environment | `dd296c7` |
 | **Leak:** a plain `assert` message became the student-visible hint | `ac7bbcd` |
 | Duplicate check names reported as a cycle; malformed `suite.yaml` reported as a crash; `render()` bound a stale `sys.stdout` | `ac7bbcd` |
 | CLI crashed with a traceback on an ASCII/cp1252 terminal, inside its own error handler | `adcfed0` |
@@ -138,13 +138,13 @@ Each one had a regression test that failed before the fix.
 | Network commands printed "bug in Grade" for every failure; token file world-readable; submit zipped `.git` and binaries; token sendable over plain HTTP; login ignored `expires_in`/`slow_down` interval | `3734922` |
 | The check author's hint never shown for an output mismatch | `7cd4c11` |
 | Docker sandbox used host paths inside the container, never forwarded stdin, left containers running after a timeout, had no Java image | `052e935` |
-| Grader workflow could not import GradBot (no install step), interpolated inputs into shell, kept checkout credentials | `55c0e6a` |
+| Grader workflow could not import GradCLI (no install step), interpolated inputs into shell, kept checkout credentials | `55c0e6a` |
 | `coverage==7.17.0` could not install on Python 3.10 | `72d44dc` |
 | `publish --slug ../../x` wrote outside the repos; `expected/` folders never published; no check for leaked hidden checks in the samples tree | `c093c6a` |
 | A broken grader passed the workflow because of `continue-on-error` | `ad4bdfc` |
 | `.cxx` files compiled in practice but were left out of submit | `318ff58` |
 | Found in the live run: a program stopped at the time limit was reported as a wrong answer, with only the check's logic hint | `87547dc` |
-| Found in the live run: the C test fixture overran `int a[1000]` on the real course's 10,000-number check (GradBot graded it correctly; the test input was wrong) | `56df2b0` |
+| Found in the live run: the C test fixture overran `int a[1000]` on the real course's 10,000-number check (GradCLI graded it correctly; the test input was wrong) | `56df2b0` |
 | Found on CI: every action in CI and in both grader workflow templates ran on the deprecated Node 20 runtime | `862b5c4` |
 | Found in the live run: ten subcommands' `--help` listed arguments with no description | `386d53c` |
 | Found in PR review: Docker-mode Java was compiled by the host JDK and run on a Java 21 JRE; with JDK 25 a correct solution scored 0 (reproduced on CI run #5 before the fix) | `88a744a`, `1b6f038` |
@@ -154,10 +154,10 @@ Each one had a regression test that failed before the fix.
 
 | What | Why | How to close it |
 |---|---|---|
-| Anyone but the owner cloning or installing GradBot | **`nvmaditya/gradbot` is private.** The live run's clone from GitHub worked only because the owner's git credentials were present; without them it failed with `could not read Username`. The README quickstart, the CI badge and `grade.yml`'s install step all need the repo to be public | Make the repo public, then repeat the quickstart with no credentials |
+| Anyone but the owner cloning or installing GradCLI | **`nvmaditya/Grad-CLI` is private.** The live run's clone from GitHub worked only because the owner's git credentials were present; without them it failed with `could not read Username`. The README quickstart, the CI badge and `grade.yml`'s install step all need the repo to be public | Make the repo public, then repeat the quickstart with no credentials |
 | Grader workflow on GitHub | Needs a course org, tests repo, secret and a dispatch | Publish a problem to a test org, dispatch `grade.yml` once |
-| Workflow install step | It installs `gradbot @ git+...@v1.0.0`; **that tag does not exist yet** | Tag `v1.0.0` after merging, or set `GRADBOT_PIP_SPEC` |
-| Live device login and roster lookup | No `GRADBOT_CLIENT_ID` / `GRADBOT_APP_TOKEN` supplied | `GRADBOT_LIVE=1 GRADBOT_CLIENT_ID=... GRADBOT_APP_TOKEN=... pytest -m live` |
+| Workflow install step | It installs `gradcli @ git+...@v1.0.0`; **that tag does not exist yet** | Tag `v1.0.0` after merging, or set `GRADCLI_PIP_SPEC` |
+| Live device login and roster lookup | No `GRADCLI_CLIENT_ID` / `GRADCLI_APP_TOKEN` supplied | `GRADCLI_LIVE=1 GRADCLI_CLIENT_ID=... GRADCLI_APP_TOKEN=... pytest -m live` |
 | Live submit and reset | No course App exists, and each would spend or delete a real attempt. The round trip through the installed `grade` command passes against the local fake GitHub and fake App (`test_e2e.py::test_graded_submit_round_trip`) | Deploy an App, then submit and reset once with a test account |
 | Windows | Not available; not in the CI matrix | Add `windows-latest` to CI |
 | actionlint on the workflow templates | Not installed; download was not allowed here | Install actionlint; `test_workflows.py::test_actionlint_accepts_the_template` runs automatically |
@@ -170,7 +170,7 @@ Each one had a regression test that failed before the fix.
 | `setup.py`, `requirements*.txt` | Replaced by `pyproject.toml` with pinned dev tools |
 | `rich`, `responses`, `pytest-mock` dependencies | Never imported |
 | `workspace.working_area`, `workspace.cd`, `ResolvedSlug.cache_key`, `policy.credential_for`, `policy.student_can_read_private_repo` | No caller outside their own tests |
-| `GRADBOT_PRIVATE_REPO`, `GRADBOT_TOKEN` reads | Read at import, never used |
+| The `*_PRIVATE_REPO` and `*_TOKEN` environment variable reads | Read at import, never used |
 | `scoring.pass_threshold`, `problem.memory_limit_mb` | First contradicted the exit code; second moved to the roadmap |
 | `IMPLEMENTATION_LOG.md`, `.scratch/` | Folded into CHANGELOG and `docs/design/` |
 
@@ -191,5 +191,6 @@ Each one had a regression test that failed before the fix.
   `strings/reverse_words`). `main` there is untouched. Delete the branch
   when it is no longer useful as a demo.
 - **Side effect on this machine:** the very first README run created an
-  empty `~/.gradbot/local/GradBot/gradbot-problems-public`. Deleting it was
-  not permitted from here; it is safe to remove.
+  empty practice-cache folder, under the config folder in `~` that the tool
+  used before its rename, for a default samples repo that did not exist.
+  Deleting it was not permitted from here; it is safe to remove.

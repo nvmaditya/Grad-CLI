@@ -6,19 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.cli import grade_dev
-from gradbot.compiler import compile_solution
+from gradcli.cli import grade_dev
+from gradcli.compiler import compile_solution
 from tests.toolchains import needs_gcc
 
 _SUITE = 'problem:\n  name: "Reverse"\n  topic: "Strings"\n'
 
 _CHECKS = """\
-import gradbot
+import gradcli
 
-@gradbot.check("reverses abc", points=1)
+@gradcli.check("reverses abc", points=1)
 def test_reverse():
-    result = gradbot.run(input="abc\\n")
-    gradbot.expect_output(result.stdout, "cba")
+    result = gradcli.run(input="abc\\n")
+    gradcli.expect_output(result.stdout, "cba")
 """
 
 

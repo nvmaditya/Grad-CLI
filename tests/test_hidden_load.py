@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.loader import LoadError, guard_student_suite, load_checks, public_bundle_files
+from gradcli.loader import LoadError, guard_student_suite, load_checks, public_bundle_files
 
 
 def _suite(directory: Path) -> None:
@@ -16,8 +16,8 @@ def _suite(directory: Path) -> None:
 
 def _check(path: Path, name: str, slug: str) -> None:
     path.write_text(
-        "import gradbot\n\n"
-        f'@gradbot.check("{name}")\n'
+        "import gradcli\n\n"
+        f'@gradcli.check("{name}")\n'
         f"def {slug}():\n"
         "    pass\n",
         encoding="utf-8",

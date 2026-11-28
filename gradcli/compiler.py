@@ -1,5 +1,5 @@
 """
-Language detection and compilation for GradBot.
+Language detection and compilation for GradCLI.
 
 Supports Python, C, C++, and Java. Compilation errors are translated
 into short student-facing messages — raw compiler output is only shown with ``--verbose``.
@@ -16,8 +16,8 @@ import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from gradbot.errors import UserError
-from gradbot.sandbox import JAVA_RELEASE
+from gradcli.errors import UserError
+from gradcli.sandbox import JAVA_RELEASE
 
 
 @dataclass(slots=True)
@@ -180,7 +180,7 @@ def compile_solution(
                 success=False,
                 language="unknown",
                 friendly_error=(
-                    "GradBot couldn't find any code to check!\n"
+                    "GradCLI couldn't find any code to check!\n"
                     "Make sure your solution file is in the current directory.\n"
                     "Supported file types: .py, .c, .cpp, .java"
                 ),
@@ -192,7 +192,7 @@ def compile_solution(
             success=False,
             language=language,
             friendly_error=(
-                f"GradBot found no {language} source files in this directory.\n"
+                f"GradCLI found no {language} source files in this directory.\n"
                 "Make sure your solution file is here and has the right extension."
             ),
         )
@@ -212,7 +212,7 @@ def compile_solution(
         return CompileResult(
             success=False,
             language=language,
-            friendly_error=f"GradBot doesn't know how to compile {language} files yet.",
+            friendly_error=f"GradCLI doesn't know how to compile {language} files yet.",
         )
 
 
@@ -265,7 +265,7 @@ def _compile_python(
             success=False,
             language="python",
             friendly_error=(
-                f"GradBot found several Python files ({', '.join(source_names)}) "
+                f"GradCLI found several Python files ({', '.join(source_names)}) "
                 "and doesn't know which one to run.\n"
                 "Name the file to run solution.py (or main.py)."
             ),
@@ -327,7 +327,7 @@ def _compile_c(
             success=False,
             language="c",
             friendly_error=(
-                "GradBot couldn't find the C compiler (gcc).\n"
+                "GradCLI couldn't find the C compiler (gcc).\n"
                 "Ask your teacher to install GCC on this computer."
             ),
             source_files=source_names,
@@ -387,7 +387,7 @@ def _compile_cpp(
             success=False,
             language="cpp",
             friendly_error=(
-                "GradBot couldn't find the C++ compiler (g++).\n"
+                "GradCLI couldn't find the C++ compiler (g++).\n"
                 "Ask your teacher to install G++ on this computer."
             ),
             source_files=source_names,
@@ -438,7 +438,7 @@ def _compile_java(
             success=False,
             language="java",
             friendly_error=(
-                "GradBot couldn't find the Java compiler (javac).\n"
+                "GradCLI couldn't find the Java compiler (javac).\n"
                 "Ask your teacher to install the JDK on this computer."
             ),
             source_files=source_names,
@@ -532,7 +532,7 @@ def get_run_command(compile_result: CompileResult) -> list[str]:
     lang = compile_result.language
 
     if lang == "python":
-        # The interpreter running GradBot, not whatever `python` is on PATH:
+        # The interpreter running GradCLI, not whatever `python` is on PATH:
         # pipx installs, Homebrew and stock Ubuntu have no `python` at all.
         return [sys.executable, compile_result.binary_path]
     elif lang in ("c", "cpp"):

@@ -1,6 +1,6 @@
-# GradBot for students
+# GradCLI for students
 
-GradBot checks a program you wrote. Practice runs on your computer against
+GradCLI checks a program you wrote. Practice runs on your computer against
 the sample checks, as often as you like. The graded checks stay with your
 teacher.
 
@@ -12,29 +12,29 @@ python.org or Homebrew. An older Python stops the install with
 "requires a different Python".
 
 ```bash
-git clone https://github.com/nvmaditya/gradbot
-cd gradbot
+git clone https://github.com/nvmaditya/Grad-CLI
+cd Grad-CLI
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install .
-grade --version                   # GradBot 1.0.0
+grade --version                   # GradCLI 1.0.0
 ```
 
 A virtual environment avoids the "externally managed environment" error
 newer macOS and Linux systems give for a plain `pip install`. Activate it
-again in each new terminal (`source path/to/gradbot/.venv/bin/activate`), or
-run `path/to/gradbot/.venv/bin/grade` directly.
+again in each new terminal (`source path/to/Grad-CLI/.venv/bin/activate`), or
+run `path/to/Grad-CLI/.venv/bin/grade` directly.
 
 ## Practice
 
-Put your solution in a folder, then run GradBot from that folder:
+Put your solution in a folder, then run GradCLI from that folder:
 
 ```bash
 cd ~/work/two_sum
 grade run arrays/two_sum
 ```
 
-GradBot downloads the problem's public checks from your course's samples
+GradCLI downloads the problem's public checks from your course's samples
 repo, compiles your code, and runs each check:
 
 ```
@@ -60,7 +60,7 @@ The exit code is 0 only for full marks, so scripts can tell.
 teacher gives you the repo name:
 
 ```bash
-export GRADBOT_PUBLIC_REPO=your-org/your-course-samples   # Windows: set GRADBOT_PUBLIC_REPO=...
+export GRADCLI_PUBLIC_REPO=your-org/your-course-samples   # Windows: set GRADCLI_PUBLIC_REPO=...
 ```
 
 ### Useful options
@@ -87,7 +87,7 @@ Two Sum it reads three lines and prints two indexes:
 
 prints `0 1`. The problem's `statement.md` gives the exact format.
 
-GradBot works out the language from the file extension:
+GradCLI works out the language from the file extension:
 
 | Language | Files | Runs |
 |---|---|---|
@@ -97,13 +97,13 @@ GradBot works out the language from the file extension:
 | Java | `.java` | `javac`, then the class with `public static void main` |
 
 A compile error is reported with the line number. Add `--verbose` to see the
-compiler's full message. GradBot compiles in a private copy, so nothing
+compiler's full message. GradCLI compiles in a private copy, so nothing
 (binaries, `.class` files, `__pycache__`) is added to your folder.
 
 ## Graded submit
 
 Your teacher turns graded submits on by giving you two values,
-`GRADBOT_CLIENT_ID` and `GRADBOT_SUBMIT_URL`. Until both are set, `grade
+`GRADCLI_CLIENT_ID` and `GRADCLI_SUBMIT_URL`. Until both are set, `grade
 submit` stops and tells you so.
 
 ```bash
@@ -112,8 +112,8 @@ grade submit arrays/two_sum
 ```
 
 `grade login` prints a code and a GitHub address. Open it, enter the code,
-and approve. GradBot asks only for `read:user`, which proves who you are and
-cannot read your repositories. The token is saved in `~/.gradbot`, readable
+and approve. GradCLI asks only for `read:user`, which proves who you are and
+cannot read your repositories. The token is saved in `~/.gradcli`, readable
 only by you.
 
 `grade submit` sends your source files (`.py`, `.c`, `.h`, `.cpp`, `.cc`, `.cxx`,
@@ -130,9 +130,9 @@ hints. It never includes the hidden expected output.
 
 | Message | What to do |
 |---|---|
-| `Couldn't find the problem 'x/y' in ...` | Check the slug, and that `GRADBOT_PUBLIC_REPO` is your course. |
-| `Couldn't find the problem repo ...` | `GRADBOT_PUBLIC_REPO` names a repo that does not exist or is private. |
+| `Couldn't find the problem 'x/y' in ...` | Check the slug, and that `GRADCLI_PUBLIC_REPO` is your course. |
+| `Couldn't find the problem repo ...` | `GRADCLI_PUBLIC_REPO` names a repo that does not exist or is private. |
 | `Couldn't connect to download the problem` | Check your connection, or add `--offline` if you ran this problem before. |
 | `This problem accepts ...` | Your folder has a language this problem doesn't take. |
-| `GradBot found several Python files ...` | Name the file to run `solution.py`. |
+| `GradCLI found several Python files ...` | Name the file to run `solution.py`. |
 | `checks_hidden.py must not be shipped ...` | Delete that file from your folder and tell your teacher where it came from. |

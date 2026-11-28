@@ -1,8 +1,39 @@
 # Changelog
 
-All notable changes to GradBot. The format follows
+All notable changes to GradCLI. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Changed
+
+- **GradBot is now GradCLI.** GradCLI was previously called GradBot; the
+  entries below are written with the new names. The package and the
+  distribution are `gradcli` (`import gradcli`, `python -m gradcli`), the
+  second console script is `gradcli` instead of `GradBot`, and `grade` is
+  unchanged. Environment variables are `GRADCLI_*`, the config folder is
+  `~/.gradcli`, git refs are `refs/gradcli/slots/...` and
+  `refs/gradcli-cache/...`, the submit header is `X-GradCLI-Slug`, and the
+  User-Agent is `gradcli/<version>`. The project lives at
+  https://github.com/nvmaditya/Grad-CLI.
+- The `grade.yml` that `grade publish` writes reads the secret
+  `GRADCLI_APP_TOKEN` and the variable `GRADCLI_SUBMISSIONS_REPO`; both
+  grader workflows read `GRADCLI_PIP_SPEC` and install `gradcli`. Set those
+  names on the tests repo before publishing again.
+- `~/.gradbot` is not read any more. Run `grade login` again; practice
+  clones are fetched again on the next run.
+
+### Deprecated
+
+- Checks files that say `import gradbot` still load and grade: while
+  loading checks, `gradbot` and `gradbot.*` resolve to the `gradcli`
+  modules themselves. The public demo course,
+  `nvmaditya/gradbot-course-samples`, is a separate repo that keeps its
+  name and its `import gradbot`, and grades unchanged. New checks should
+  `import gradcli`.
+- Each `GRADCLI_*` variable falls back to its old `GRADBOT_*` name when it
+  is unset, so existing shells and course instructions keep working.
 
 ## [1.0.0] - 2026-11-01
 
@@ -14,7 +45,7 @@ lists the test that covers each feature.
 
 - Python solutions ran `python` from PATH. Where there is none (pipx,
   Homebrew, stock Ubuntu) every Python solution scored zero. They now run
-  under the interpreter running GradBot.
+  under the interpreter running GradCLI.
 - The default practice repo did not exist, so the README quickstart failed.
   It is now the public demo course `nvmaditya/gradbot-course-samples`.
 - `@tag` and `@commit` refs failed to check out and the run then graded the
@@ -23,7 +54,7 @@ lists the test that covers each feature.
 - A failed first fetch left an empty folder that later runs treated as a
   cache. Missing repo, missing ref and network failure now get separate
   messages; only a network failure falls back to the cache.
-- The author's `hint=` on `@gradbot.check` was never shown for an output
+- The author's `hint=` on `@gradcli.check` was never shown for an output
   mismatch, the most common failure. Order is now: the failing call's hint,
   then the check's hint, then a generic one.
 - A plain `assert` message became the student-visible hint, which could
@@ -66,7 +97,7 @@ lists the test that covers each feature.
 
 - The student's program no longer inherits environment variables whose names
   contain TOKEN, SECRET, PASSWORD, CREDENTIAL, API_KEY or PRIVATE_KEY.
-  Before, `grade dev` on a submission handed it `GRADBOT_APP_TOKEN`.
+  Before, `grade dev` on a submission handed it `GRADCLI_APP_TOKEN`.
 - The login token is stored with mode 0600, and `submit` refuses to send it
   over plain HTTP.
 - git runs with `GIT_TERMINAL_PROMPT=0`. Refs starting with `-` or containing
@@ -78,10 +109,10 @@ lists the test that covers each feature.
 
 ### Added
 
-- `gradbot/config.py`: every environment variable in one place, read at
+- `gradcli/config.py`: every environment variable in one place, read at
   call time, with `.env.example` kept in step by a test.
-- `GRADBOT_PUBLIC_REPO` accepts a git URL or a local path.
-  `GRADBOT_GITHUB_URL` and `GRADBOT_GITHUB_API_URL` support GitHub Enterprise
+- `GRADCLI_PUBLIC_REPO` accepts a git URL or a local path.
+  `GRADCLI_GITHUB_URL` and `GRADCLI_GITHUB_API_URL` support GitHub Enterprise
   Server.
 - `grade dev` warns when `scoring.total_points` disagrees with the checks.
 - `grade --help` lists every subcommand.
@@ -94,7 +125,7 @@ lists the test that covers each feature.
 ### Changed
 
 - Packaging moved to `pyproject.toml` with pinned dev tools. The
-  distribution is `gradbot`, and `--version` prints `GradBot 1.0.0`.
+  distribution is `gradcli`, and `--version` prints the name and version.
 - `scoring.pass_threshold` and `problem.memory_limit_mb` are no longer read
   (the first contradicted the full-marks exit code; the second is on the
   roadmap).
@@ -114,9 +145,10 @@ Initial development, recorded in the git history:
   and Java, the terminal report, JSON output.
 - Hidden checks kept off student machines: `checks_hidden.py`, `grade dev`,
   `grade publish`, student-safe JSON.
-- The submit rules (`gradbot.policy`): roster by GitHub id, one slot ref,
+- The submit rules (`gradcli.policy`): roster by GitHub id, one slot ref,
   zip checks, rollback on failure; device login, roster and reset commands.
 - The first two steps of the course-repo design: classroom files and the
   grade workflow text.
 
-[1.0.0]: https://github.com/nvmaditya/gradbot/releases/tag/v1.0.0
+[Unreleased]: https://github.com/nvmaditya/Grad-CLI/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nvmaditya/Grad-CLI/releases/tag/v1.0.0

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.cli import main
+from gradcli.cli import main
 
 
 def _problem(tmp_path: Path) -> Path:

@@ -2,7 +2,7 @@
 
 No network: the samples repo is a bare repo on disk, and GitHub plus the
 course App are a local HTTP server. The App is a thin wrapper around the real
-gradbot.policy.accept_zip, so the client and the submit rules are tested
+gradcli.policy.accept_zip, so the client and the submit rules are tested
 together.
 """
 
@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from gradbot.policy import Identity, PolicyError, accept_zip, parse_roster, slot_ref
+from gradcli.policy import Identity, PolicyError, accept_zip, parse_roster, slot_ref
 from tests.fake_github import FakeServer, Reply, Request
 from tests.samples_repo import (
     TWO_SUM_CHECKS,
@@ -53,9 +53,9 @@ def grade(
 
 
 @pytest.fixture
-def env(gradbot_home: Path) -> dict[str, str]:
+def env(gradcli_home: Path) -> dict[str, str]:
     """The test process env (already isolated by conftest), plus no colour."""
-    return {**os.environ, "NO_COLOR": "1", "GRADBOT_CONFIG_DIR": str(gradbot_home)}
+    return {**os.environ, "NO_COLOR": "1", "GRADCLI_CONFIG_DIR": str(gradcli_home)}
 
 
 @pytest.fixture
@@ -70,7 +70,7 @@ def student(tmp_path: Path) -> Path:
 
 
 def test_version_and_help(tmp_path, env):
-    assert grade("--version", cwd=tmp_path, env=env).stdout.strip() == "GradBot 1.0.0"
+    assert grade("--version", cwd=tmp_path, env=env).stdout.strip() == "GradCLI 1.0.0"
     assert grade("--help", cwd=tmp_path, env=env).returncode == 0
 
 
@@ -82,10 +82,10 @@ def test_no_arguments_prints_usage(tmp_path, env):
 
 def test_python_module_entry_point(tmp_path, env):
     done = subprocess.run(
-        [sys.executable, "-m", "gradbot", "--version"], cwd=tmp_path, env=env,
+        [sys.executable, "-m", "gradcli", "--version"], cwd=tmp_path, env=env,
         capture_output=True, text=True,
     )
-    assert done.stdout.strip() == "GradBot 1.0.0"
+    assert done.stdout.strip() == "GradCLI 1.0.0"
 
 
 # ── student practice ──────────────────────────────────────────────────
@@ -97,7 +97,7 @@ def samples(tmp_path: Path, env: dict[str, str]) -> SamplesRepo:
     write_problem(repo.work, "arrays/two_sum")
     repo.commit()
     repo.publish()
-    env["GRADBOT_PUBLIC_REPO"] = str(repo.bare)
+    env["GRADCLI_PUBLIC_REPO"] = str(repo.bare)
     return repo
 
 
@@ -120,7 +120,7 @@ def test_practice_wrong_answer_shows_the_hint_and_exits_1(samples, student, env)
 
 
 def test_practice_with_the_legacy_slug_command(samples, student, env):
-    done = grade("practice/arrays/two_sum", cwd=student, env=env, name="GradBot")
+    done = grade("practice/arrays/two_sum", cwd=student, env=env, name="gradcli")
     assert done.returncode == 0, done.stdout + done.stderr
 
 
@@ -165,10 +165,10 @@ def test_faculty_dev_names_the_failing_hidden_set_and_results_strip_it(tmp_path,
     (problem / "suite.yaml").write_text(TWO_SUM_SUITE, encoding="utf-8")
     (problem / "checks.py").write_text(TWO_SUM_CHECKS, encoding="utf-8")
     (problem / "checks_hidden.py").write_text(
-        "import gradbot\n\n"
-        "@gradbot.check('large', points=2, hint='Think about speed')\n"
+        "import gradcli\n\n"
+        "@gradcli.check('large', points=2, hint='Think about speed')\n"
         "def test_large():\n"
-        "    gradbot.expect_output(gradbot.run(input='2\\n5 5\\n10\\n').stdout, 'SECRET 0 1')\n",
+        "    gradcli.expect_output(gradcli.run(input='2\\n5 5\\n10\\n').stdout, 'SECRET 0 1')\n",
         encoding="utf-8",
     )
     sol = tmp_path / "sol"
@@ -209,7 +209,7 @@ def test_publish_then_a_student_practises_the_published_problem(tmp_path, env, s
     samples.publish()
     assert "checks_hidden.py" not in git("ls-tree", "-r", "--name-only", "HEAD", cwd=samples.work)
 
-    env["GRADBOT_PUBLIC_REPO"] = str(samples.bare)
+    env["GRADCLI_PUBLIC_REPO"] = str(samples.bare)
     practice = grade("run", "arrays/two_sum", cwd=student, env=env)
     assert practice.returncode == 0, practice.stdout + practice.stderr
 
@@ -228,7 +228,7 @@ class CourseApp:
         self.dispatches: list[tuple[str, int]] = []
         self._lock = threading.Lock()
 
-    # ops used by gradbot.policy
+    # ops used by gradcli.policy
     def identity(self, token: str) -> Identity:
         if token not in self.tokens:
             raise PolicyError("unknown token")
@@ -255,7 +255,7 @@ class CourseApp:
     def submit(self, req: Request) -> Reply:
         token = req.headers.get("Authorization", "").removeprefix("Bearer ")
         try:
-            result = accept_zip(self, token, req.headers["X-Gradbot-Slug"], req.body, self.roster)
+            result = accept_zip(self, token, req.headers["X-GradCLI-Slug"], req.body, self.roster)
         except PolicyError as exc:
             return Reply(400, {"accepted": False, "reason": str(exc)})
         status = 200 if result.accepted else (401 if result.reason == "unknown token" else 409)
@@ -272,12 +272,12 @@ class CourseApp:
 def test_graded_submit_round_trip(tmp_path, env, student):
     with FakeServer() as server:
         env.update({
-            "GRADBOT_GITHUB_URL": server.url,
-            "GRADBOT_GITHUB_API_URL": server.url,
-            "GRADBOT_CLIENT_ID": "course-app",
-            "GRADBOT_SUBMIT_URL": server.url + "/submit",
-            "GRADBOT_APP_TOKEN": "faculty-token",
-            "GRADBOT_SUBMISSIONS_REPO": "acme/course-submissions",
+            "GRADCLI_GITHUB_URL": server.url,
+            "GRADCLI_GITHUB_API_URL": server.url,
+            "GRADCLI_CLIENT_ID": "course-app",
+            "GRADCLI_SUBMIT_URL": server.url + "/submit",
+            "GRADCLI_APP_TOKEN": "faculty-token",
+            "GRADCLI_SUBMISSIONS_REPO": "acme/course-submissions",
         })
         server.route("GET", "/users/ada", Reply(body={"login": "ada", "id": 583231}))
 
@@ -290,7 +290,7 @@ def test_graded_submit_round_trip(tmp_path, env, student):
 
         app = CourseApp(roster.read_text(encoding="utf-8"))
         server.route("POST", "/submit", app.submit)
-        server.route("DELETE", "/repos/acme/course-submissions/git/refs/gradbot/slots/arrays/two_sum/583231",
+        server.route("DELETE", "/repos/acme/course-submissions/git/refs/gradcli/slots/arrays/two_sum/583231",
                      app.delete)
 
         # Student logs in with the device flow.
@@ -321,7 +321,7 @@ def test_graded_submit_round_trip(tmp_path, env, student):
         assert len(app.dispatches) == 2
 
         # Someone who is not on the roster cannot submit.
-        (Path(env["GRADBOT_CONFIG_DIR"]) / "github_token").write_text("gho_eve", encoding="utf-8")
+        (Path(env["GRADCLI_CONFIG_DIR"]) / "github_token").write_text("gho_eve", encoding="utf-8")
         stranger = grade("submit", "arrays/two_sum", cwd=student, env=env)
         assert stranger.returncode == 1
         assert "not on roster" in stranger.stdout

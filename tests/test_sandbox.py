@@ -6,12 +6,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gradbot.api import _get_context, clear_context, run, set_context
-from gradbot.compiler import CompileResult, compile_solution
-from gradbot.errors import UserError
-from gradbot.loader import CheckFunction, SuiteConfig
-from gradbot.runner import run_suite
-from gradbot.sandbox import IMAGES, JAVA_RELEASE, container_argv, ensure_image
+from gradcli.api import _get_context, clear_context, run, set_context
+from gradcli.compiler import CompileResult, compile_solution
+from gradcli.errors import UserError
+from gradcli.loader import CheckFunction, SuiteConfig
+from gradcli.runner import run_suite
+from gradcli.sandbox import IMAGES, JAVA_RELEASE, container_argv, ensure_image
 from tests.toolchains import needs_jdk, with_marks
 
 
@@ -62,7 +62,7 @@ def test_clear_context_drops_docker_sandbox(tmp_path: Path):
     assert _get_context()["sandbox"] is None
 
 
-@patch("gradbot.api.subprocess.run")
+@patch("gradcli.api.subprocess.run")
 def test_run_without_sandbox_uses_subprocess_command(mock_run, tmp_path: Path):
     mock_run.return_value = MagicMock(stdout="ok\n", stderr="", returncode=0)
     command = ["python", "solution.py"]
@@ -82,7 +82,7 @@ def test_run_without_sandbox_uses_subprocess_command(mock_run, tmp_path: Path):
     assert kwargs["cwd"] == str(tmp_path)
 
 
-@patch("gradbot.api.subprocess.run")
+@patch("gradcli.api.subprocess.run")
 def test_run_docker_sandbox_uses_container_argv(mock_run, tmp_path: Path):
     mock_run.return_value = MagicMock(stdout="", stderr="", returncode=0)
     command = ["python", "solution.py"]
@@ -96,7 +96,7 @@ def test_run_docker_sandbox_uses_container_argv(mock_run, tmp_path: Path):
     args, kwargs = mock_run.call_args
     argv = args[0]
     name = argv[argv.index("--name") + 1]
-    assert name.startswith("gradbot-")
+    assert name.startswith("gradcli-")
     assert argv == container_argv(tmp_path, command, name=name)
     assert kwargs["input"] == ""
     assert kwargs["timeout"] == 5.0
@@ -114,11 +114,11 @@ def _docker_argv(tmp_path, compile_result, monkeypatch, timeout=False):
             raise subprocess.TimeoutExpired(cmd, kwargs.get("timeout"), output=b"", stderr=b"")
         return MagicMock(stdout="", stderr="", returncode=0)
 
-    monkeypatch.setattr("gradbot.api.subprocess.run", fake_run)
+    monkeypatch.setattr("gradcli.api.subprocess.run", fake_run)
 
     def check():
-        import gradbot
-        gradbot.run(input="4\n")
+        import gradcli
+        gradcli.run(input="4\n")
 
     run_suite(
         SuiteConfig(name="T", topic="T"),
@@ -186,7 +186,7 @@ def test_ensure_image_pulls_only_when_missing(monkeypatch):
         calls.append(list(cmd))
         return MagicMock(returncode=1 if cmd[1] == "image" else 0, stdout="", stderr="")
 
-    monkeypatch.setattr("gradbot.sandbox.subprocess.run", fake_run)
+    monkeypatch.setattr("gradcli.sandbox.subprocess.run", fake_run)
     ensure_image("python:3.12-slim")
     assert calls == [
         ["docker", "image", "inspect", "python:3.12-slim"],
@@ -198,7 +198,7 @@ def test_ensure_image_without_docker_is_a_clear_error(monkeypatch):
     def missing(cmd, **kwargs):
         raise FileNotFoundError("docker")
 
-    monkeypatch.setattr("gradbot.sandbox.subprocess.run", missing)
+    monkeypatch.setattr("gradcli.sandbox.subprocess.run", missing)
     with pytest.raises(UserError, match="needs Docker"):
         ensure_image("python:3.12-slim")
 
@@ -211,7 +211,7 @@ def test_docker_mode_links_c_statically(tmp_path, monkeypatch):
         return MagicMock(returncode=0, stdout="", stderr="")
 
     (tmp_path / "solution.c").write_text("int main(void){return 0;}\n", encoding="utf-8")
-    monkeypatch.setattr("gradbot.compiler.subprocess.run", fake_run)
+    monkeypatch.setattr("gradcli.compiler.subprocess.run", fake_run)
     compile_solution(tmp_path, for_docker=True)
     assert "-static" in seen[0]
 
@@ -227,7 +227,7 @@ def _javac_argv(tmp_path, monkeypatch, *, for_docker: bool, stderr: str = "", re
         return MagicMock(returncode=returncode, stdout="", stderr=stderr)
 
     (tmp_path / "Solution.java").write_text(_JAVA_MAIN, encoding="utf-8")
-    monkeypatch.setattr("gradbot.compiler.subprocess.run", fake_run)
+    monkeypatch.setattr("gradcli.compiler.subprocess.run", fake_run)
     compile_solution(tmp_path, for_docker=for_docker)
     return seen[0]
 

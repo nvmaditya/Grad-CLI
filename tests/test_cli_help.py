@@ -6,7 +6,7 @@ import argparse
 
 import pytest
 
-from gradbot.cli import _HANDLERS, main
+from gradcli.cli import _HANDLERS, main
 
 
 @pytest.fixture

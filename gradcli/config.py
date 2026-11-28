@@ -1,9 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Every environment variable GradBot reads, in one place.
+"""Every environment variable GradCLI reads, in one place.
 
 Values are read when a command runs, not when a module is imported, so a
 test or a wrapper script can change them between calls. ``.env.example``
 documents the same list; ``tests/test_config.py`` keeps the two in step.
+
+GradCLI used to be called GradBot. Each ``GRADCLI_*`` variable that is unset
+falls back to its old ``GRADBOT_*`` name (see ``env_value``), so shells and
+course instructions written before the rename keep working.
 """
 
 from __future__ import annotations
@@ -14,8 +18,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from gradbot.errors import UserError
+from gradcli.errors import UserError
 
+# The public demo course. It is a separate repo that still carries the old name.
 DEFAULT_PUBLIC_REPO = "nvmaditya/gradbot-course-samples"
 DEFAULT_GITHUB_URL = "https://github.com"
 DEFAULT_GITHUB_API_URL = "https://api.github.com"
@@ -31,28 +36,30 @@ class Variable:
 
 
 VARIABLES: tuple[Variable, ...] = (
-    Variable("GRADBOT_PUBLIC_REPO", "grade run", False, DEFAULT_PUBLIC_REPO,
+    Variable("GRADCLI_PUBLIC_REPO", "grade run", False, DEFAULT_PUBLIC_REPO,
              "Public samples repo for practice: owner/repo on GitHub, a git URL, or a local path."),
-    Variable("GRADBOT_LOCAL_DIR", "grade run", False, "~/.gradbot/local",
+    Variable("GRADCLI_LOCAL_DIR", "grade run", False, "~/.gradcli/local",
              "Where practice clones are cached."),
-    Variable("GRADBOT_CONFIG_DIR", "grade login, grade submit", False, "~/.gradbot",
+    Variable("GRADCLI_CONFIG_DIR", "grade login, grade submit", False, "~/.gradcli",
              "Where the login token is stored."),
-    Variable("GRADBOT_CLIENT_ID", "grade login", True, None,
+    Variable("GRADCLI_CLIENT_ID", "grade login", True, None,
              "Client id of the course's GitHub OAuth app (device flow, scope read:user)."),
-    Variable("GRADBOT_SUBMIT_URL", "grade submit", True, None,
+    Variable("GRADCLI_SUBMIT_URL", "grade submit", True, None,
              "HTTPS endpoint of the course App that receives a submission zip."),
-    Variable("GRADBOT_APP_TOKEN", "grade roster add, grade reset", True, None,
+    Variable("GRADCLI_APP_TOKEN", "grade roster add, grade reset", True, None,
              "Faculty GitHub token. Never give this to students."),
-    Variable("GRADBOT_SUBMISSIONS_REPO", "grade reset", True, None,
+    Variable("GRADCLI_SUBMISSIONS_REPO", "grade reset", True, None,
              "owner/repo that holds the one-submit slot refs."),
-    Variable("GRADBOT_GITHUB_URL", "grade login", False, DEFAULT_GITHUB_URL,
+    Variable("GRADCLI_GITHUB_URL", "grade login", False, DEFAULT_GITHUB_URL,
              "GitHub web URL. Change it for GitHub Enterprise Server."),
-    Variable("GRADBOT_GITHUB_API_URL", "grade roster add, grade reset", False, DEFAULT_GITHUB_API_URL,
+    Variable("GRADCLI_GITHUB_API_URL", "grade roster add, grade reset", False, DEFAULT_GITHUB_API_URL,
              "GitHub REST API URL. Change it for GitHub Enterprise Server."),
     Variable("NO_COLOR", "all commands", False, None,
              "Any value turns off coloured output (https://no-color.org)."),
 )
 
+ENV_PREFIX = "GRADCLI_"
+LEGACY_ENV_PREFIX = "GRADBOT_"  # read only as a fallback, by env_value()
 _OWNER_REPO = re.compile(r"^[A-Za-z0-9_.][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+$")
 _URL_PREFIXES = ("https://", "http://", "ssh://", "git://", "file://", "git@")
 
@@ -80,18 +87,31 @@ class Settings:
 
 def load(environ: Mapping[str, str] | None = None) -> Settings:
     env = os.environ if environ is None else environ
-    home = Path.home() / ".gradbot"
+    home = Path.home() / ".gradcli"
     return Settings(
-        public_repo=_public_repo(_get(env, "GRADBOT_PUBLIC_REPO") or DEFAULT_PUBLIC_REPO),
-        local_dir=Path(_get(env, "GRADBOT_LOCAL_DIR") or home / "local").expanduser(),
-        config_dir=Path(_get(env, "GRADBOT_CONFIG_DIR") or home).expanduser(),
-        client_id=_get(env, "GRADBOT_CLIENT_ID"),
-        submit_url=_get(env, "GRADBOT_SUBMIT_URL"),
-        app_token=_get(env, "GRADBOT_APP_TOKEN"),
-        submissions_repo=_get(env, "GRADBOT_SUBMISSIONS_REPO"),
-        github_url=(_get(env, "GRADBOT_GITHUB_URL") or DEFAULT_GITHUB_URL).rstrip("/"),
-        github_api_url=(_get(env, "GRADBOT_GITHUB_API_URL") or DEFAULT_GITHUB_API_URL).rstrip("/"),
+        public_repo=_public_repo(env_value("GRADCLI_PUBLIC_REPO", env) or DEFAULT_PUBLIC_REPO),
+        local_dir=Path(env_value("GRADCLI_LOCAL_DIR", env) or home / "local").expanduser(),
+        config_dir=Path(env_value("GRADCLI_CONFIG_DIR", env) or home).expanduser(),
+        client_id=env_value("GRADCLI_CLIENT_ID", env),
+        submit_url=env_value("GRADCLI_SUBMIT_URL", env),
+        app_token=env_value("GRADCLI_APP_TOKEN", env),
+        submissions_repo=env_value("GRADCLI_SUBMISSIONS_REPO", env),
+        github_url=(env_value("GRADCLI_GITHUB_URL", env) or DEFAULT_GITHUB_URL).rstrip("/"),
+        github_api_url=(env_value("GRADCLI_GITHUB_API_URL", env) or DEFAULT_GITHUB_API_URL).rstrip("/"),
     )
+
+
+def env_value(name: str, environ: Mapping[str, str] | None = None) -> str | None:
+    """The value of ``name`` with spaces stripped; None when it is unset or blank.
+
+    An unset or blank ``GRADCLI_X`` falls back to the legacy ``GRADBOT_X``
+    (the product's old name), so existing setups keep working.
+    """
+    env = os.environ if environ is None else environ
+    value = env.get(name, "").strip()
+    if not value and name.startswith(ENV_PREFIX):
+        value = env.get(LEGACY_ENV_PREFIX + name.removeprefix(ENV_PREFIX), "").strip()
+    return value or None
 
 
 def require(value: str | None, name: str, why: str) -> str:
@@ -121,11 +141,6 @@ def _public_repo(value: str) -> str:
     if is_owner_repo(value) or is_url_or_path(value):
         return value
     raise ConfigError(
-        f"GRADBOT_PUBLIC_REPO is '{value}'. It must be owner/repo "
+        f"GRADCLI_PUBLIC_REPO is '{value}'. It must be owner/repo "
         f"(for example {DEFAULT_PUBLIC_REPO}), a git URL, or an absolute path."
     )
-
-
-def _get(env: Mapping[str, str], name: str) -> str | None:
-    value = env.get(name, "").strip()
-    return value or None

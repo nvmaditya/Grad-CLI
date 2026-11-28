@@ -26,7 +26,7 @@ The ticket list from the course-repo plan. 01 and 02 are built and tested; 03 to
 
 - [x] The workflow text contains no Pages host.
 - [x] The checkout of the student commit is the only step that names the faculty token.
-- [x] The grade step clears the faculty token, `GITHUB_TOKEN`, and `GRADBOT_APP_TOKEN` before the grader runs.
+- [x] The grade step clears the faculty token, `GITHUB_TOKEN`, and `GRADCLI_APP_TOKEN` before the grader runs.
 
 ## 03 — Stage the course tree
 

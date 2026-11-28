@@ -15,20 +15,20 @@ from pathlib import Path
 
 import yaml
 
-from gradbot import __version__
-from gradbot.errors import UserError
-from gradbot.loader import public_bundle_files
-from gradbot.result import SuiteResult
-from gradbot.sandbox import JAVA_RELEASE
-from gradbot.visibility import student_payload
+from gradcli import __version__
+from gradcli.errors import UserError
+from gradcli.loader import public_bundle_files
+from gradcli.result import SuiteResult
+from gradcli.sandbox import JAVA_RELEASE
+from gradcli.visibility import student_payload
 
 MAX_ZIP_BYTES = 1_048_576
 # Every extension the compiler builds, plus C and C++ headers.
 _ALLOWED_EXTENSIONS = {".py", ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".java"}
 
-# Where the grader installs GradBot from. Override per course with the
-# repository variable GRADBOT_PIP_SPEC (for example a fork or a commit).
-INSTALL_SPEC = f"gradbot @ git+https://github.com/nvmaditya/gradbot@v{__version__}"
+# Where the grader installs GradCLI from. Override per course with the
+# repository variable GRADCLI_PIP_SPEC (for example a fork or a commit).
+INSTALL_SPEC = f"gradcli @ git+https://github.com/nvmaditya/Grad-CLI@v{__version__}"
 
 # Inputs reach the shell only through env, never as ${{ inputs.* }} inside
 # run:, so a crafted slug cannot inject commands. Checkouts do not persist
@@ -74,8 +74,8 @@ jobs:
       - name: Check out the submission
         uses: actions/checkout@v7
         with:
-          repository: ${{ vars.GRADBOT_SUBMISSIONS_REPO }}
-          token: ${{ secrets.GRADBOT_APP_TOKEN }}
+          repository: ${{ vars.GRADCLI_SUBMISSIONS_REPO }}
+          token: ${{ secrets.GRADCLI_APP_TOKEN }}
           path: submission
           persist-credentials: false
 
@@ -91,23 +91,23 @@ jobs:
           distribution: temurin
           java-version: "@JAVA_RELEASE@"
 
-      - name: Install GradBot
+      - name: Install GradCLI
         env:
-          GRADBOT_PIP_SPEC: ${{ vars.GRADBOT_PIP_SPEC || '@INSTALL_SPEC@' }}
-        run: python -m pip install "$GRADBOT_PIP_SPEC"
+          GRADCLI_PIP_SPEC: ${{ vars.GRADCLI_PIP_SPEC || '@INSTALL_SPEC@' }}
+        run: python -m pip install "$GRADCLI_PIP_SPEC"
 
       - name: Grade
         continue-on-error: true
         env:
           GITHUB_TOKEN: ""
-          GRADBOT_APP_TOKEN: ""
+          GRADCLI_APP_TOKEN: ""
           SLUG: ${{ inputs.slug }}
           SUBMISSION_PATH: ${{ inputs.submission_path }}
         run: |
           case "$SLUG/$SUBMISSION_PATH" in *..*) echo "refusing a path with .."; exit 1;; esac
           # docker run --rm --network none mounts only the solution directory.
           # checks_hidden.py stays in this process and is not mounted into the container.
-          python -m gradbot dev "tests/$SLUG" --solution "submission/$SUBMISSION_PATH" --sandbox docker --output faculty.json --student-output student.json
+          python -m gradcli dev "tests/$SLUG" --solution "submission/$SUBMISSION_PATH" --sandbox docker --output faculty.json --student-output student.json
 
       - name: Check that grading finished
         # The Grade step may fail because the student's program did; that is
@@ -149,7 +149,7 @@ class SubmitResult:
 def slot_ref(slug: str, user_id: int) -> str:
     """Atomic lock key. The login string is not part of it."""
     clean = slug.strip().strip("/")
-    return f"refs/gradbot/slots/{clean}/{user_id}"
+    return f"refs/gradcli/slots/{clean}/{user_id}"
 
 
 def status_comment(result: SuiteResult) -> str:

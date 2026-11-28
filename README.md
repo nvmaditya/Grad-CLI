@@ -1,8 +1,8 @@
-# GradBot
+# GradCLI
 
 **An autograder for programming courses that runs on a free GitHub organization, and keeps hidden tests off students' machines.**
 
-[![CI](https://github.com/nvmaditya/gradbot/actions/workflows/ci.yml/badge.svg)](https://github.com/nvmaditya/gradbot/actions/workflows/ci.yml)
+[![CI](https://github.com/nvmaditya/Grad-CLI/actions/workflows/ci.yml/badge.svg)](https://github.com/nvmaditya/Grad-CLI/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 [![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-3776AB.svg)](pyproject.toml)
 [![Lint: ruff](https://img.shields.io/badge/lint-ruff-261230.svg)](https://docs.astral.sh/ruff/)
@@ -15,7 +15,7 @@ Capture, from a folder holding the Two Sum sample solution:
   2. edit the print to `print(i, seen[complement])` (indexes swapped)
   3. `grade run arrays/two_sum`          -> red check with its hint, skipped dependents, "Score: 0 / 4"
   4. `grade run arrays/two_sum --verbose` -> the expected vs actual line under the failure
-Then: ![GradBot grading a Two Sum solution](docs/demo.gif)
+Then: ![GradCLI grading a Two Sum solution](docs/demo.gif)
 -->
 
 ```text
@@ -44,7 +44,7 @@ secure that server. Classroom 50, an open-source GitHub Classroom
 alternative, needs a GitHub Team or Enterprise organization and publishes through GitHub Pages
 ([research notes](docs/research/classroom50-architecture.md)).
 
-GradBot splits each problem in two. Public sample checks go to students, who
+GradCLI splits each problem in two. Public sample checks go to students, who
 run them locally as often as they like. Hidden checks stay in a private repo
 and run in a no-network container, on the free GitHub Actions minutes of the
 course's own organization. Students get one graded submit per problem,
@@ -60,7 +60,7 @@ and the course App that receives submits is yours to deploy. Details are in
 
 ## Features
 
-- **Write checks in plain Python.** `@gradbot.check`, `gradbot.run()`,
+- **Write checks in plain Python.** `@gradcli.check`, `gradcli.run()`,
   `expect_output()`, with dependencies between checks and per-check hints.
 - **Grades Python, C, C++ and Java.** Compile errors are reduced to "error on
   line N", with the raw compiler output behind `--verbose`.
@@ -77,7 +77,7 @@ and the course App that receives submits is yours to deploy. Details are in
 - **One graded submit.** GitHub device login (`read:user` only), source-only
   zips sent over HTTPS, a roster keyed by GitHub's numeric id, and faculty
   `reset` for a second chance. You deploy the small course App that receives
-  submits; its rules ship here as `gradbot.policy.accept_zip`. See the
+  submits; its rules ship here as `gradcli.policy.accept_zip`. See the
   [faculty guide](docs/faculty-guide.md).
 - **Clear failures.** Missing config, a broken `suite.yaml`, a missing repo or
   ref, or a dead network each get a message that says what to do. Never a
@@ -90,7 +90,7 @@ the `python3` that ships with macOS is 3.9, so use one from python.org or
 Homebrew):
 
 ```bash
-git clone https://github.com/nvmaditya/gradbot && cd gradbot
+git clone https://github.com/nvmaditya/Grad-CLI && cd Grad-CLI
 python3 -m venv .venv && source .venv/bin/activate
 pip install .
 grade dev problems/arrays/two_sum --solution problems/arrays/two_sum/sample_solution
@@ -120,7 +120,7 @@ flowchart LR
         tests[("tests repo<br/>private: checks_hidden.py")]
         wf["grade.yml<br/>Docker, --network none"]
     end
-    app["course App<br/>(you deploy; uses gradbot.policy)"]
+    app["course App<br/>(you deploy; uses gradcli.policy)"]
     fetch --> samples
     submit -->|"zip + login token"| app
     app -->|"slot ref, commit, dispatch"| tests
@@ -134,24 +134,29 @@ boundaries are in [docs/architecture.md](docs/architecture.md).
 
 ## Configuration
 
-GradBot reads environment variables only. [`.env.example`](.env.example)
+GradCLI reads environment variables only. [`.env.example`](.env.example)
 lists each one with whether it is required.
 
 | Variable | Needed by | Default |
 |---|---|---|
-| `GRADBOT_PUBLIC_REPO` | `grade run` | `nvmaditya/gradbot-course-samples` (the demo course). `owner/repo`, a git URL, or a path. |
-| `GRADBOT_LOCAL_DIR` | `grade run` | `~/.gradbot/local` |
-| `GRADBOT_CONFIG_DIR` | `grade login`, `grade submit` | `~/.gradbot` |
-| `GRADBOT_CLIENT_ID` | `grade login` (required) | — |
-| `GRADBOT_SUBMIT_URL` | `grade submit` (required, https) | — |
-| `GRADBOT_APP_TOKEN` | `grade roster add`, `grade reset` (required) | — |
-| `GRADBOT_SUBMISSIONS_REPO` | `grade reset` (required) | — |
-| `GRADBOT_GITHUB_URL`, `GRADBOT_GITHUB_API_URL` | login, roster, reset | github.com (set both for GitHub Enterprise Server) |
+| `GRADCLI_PUBLIC_REPO` | `grade run` | `nvmaditya/gradbot-course-samples` (the demo course). `owner/repo`, a git URL, or a path. |
+| `GRADCLI_LOCAL_DIR` | `grade run` | `~/.gradcli/local` |
+| `GRADCLI_CONFIG_DIR` | `grade login`, `grade submit` | `~/.gradcli` |
+| `GRADCLI_CLIENT_ID` | `grade login` (required) | — |
+| `GRADCLI_SUBMIT_URL` | `grade submit` (required, https) | — |
+| `GRADCLI_APP_TOKEN` | `grade roster add`, `grade reset` (required) | — |
+| `GRADCLI_SUBMISSIONS_REPO` | `grade reset` (required) | — |
+| `GRADCLI_GITHUB_URL`, `GRADCLI_GITHUB_API_URL` | login, roster, reset | github.com (set both for GitHub Enterprise Server) |
 | `NO_COLOR` | everything | — |
 
 A missing required variable stops the command with its name and what it is
-for. A malformed one (for example `GRADBOT_PUBLIC_REPO=not a repo`) is refused
+for. A malformed one (for example `GRADCLI_PUBLIC_REPO=not a repo`) is refused
 the same way.
+
+**Coming from GradBot?** GradCLI used to be called GradBot. Settings and
+checks written for the old name keep working: an unset `GRADCLI_*` variable
+falls back to its `GRADBOT_*` name, and checks files that `import gradbot`
+still load.
 
 ## Commands
 
@@ -166,8 +171,8 @@ the same way.
 | `grade results FILE` | Print a result without hidden detail. |
 | `grade course …`, `grade assignment …` | Classroom files for the course-repo design (preview). |
 
-`grade COMMAND --help` lists each command's options. `GradBot` and
-`python -m gradbot` start the same program.
+`grade COMMAND --help` lists each command's options. `gradcli` and
+`python -m gradcli` start the same program.
 
 ## Testing
 
@@ -175,9 +180,9 @@ the same way.
 pip install -e ".[dev]"
 pytest                                   # offline suite: unit, integration, end to end
 pytest --cov                             # with line and branch coverage
-ruff check gradbot tests && mypy         # lint and types
+ruff check gradcli tests && mypy         # lint and types
 pytest -m docker                         # the Docker sandbox (needs a Docker daemon)
-GRADBOT_LIVE=1 pytest -m live            # smoke tests against the real GitHub
+GRADCLI_LIVE=1 pytest -m live            # smoke tests against the real GitHub
 ```
 
 The default run needs no network and no secrets. GitHub, the course App and
@@ -199,7 +204,7 @@ What has and has not been verified, with the test for each feature, is in
 Planned, not built:
 
 - **Reference course App.** A small deployable service around
-  `gradbot.policy.accept_zip` with a GitHub client, so graded submits work
+  `gradcli.policy.accept_zip` with a GitHub client, so graded submits work
   without writing your own. The in-memory App in `tests/test_e2e.py` is the
   starting point.
 - **Course repo on a free organization** ([spec](docs/design/course-repo-spec.md)):
@@ -223,5 +228,5 @@ Built by Aditya Khandelwal. The course-repo design learned from
 ([research notes](docs/research/classroom50-architecture.md)); no Classroom 50
 code is used. YAML parsing by [PyYAML](https://pyyaml.org/).
 
-GradBot is free software under the [GNU GPL v3.0 only](LICENSE). See
+GradCLI is free software under the [GNU GPL v3.0 only](LICENSE). See
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [CHANGELOG](CHANGELOG.md).

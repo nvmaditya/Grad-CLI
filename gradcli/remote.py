@@ -17,10 +17,10 @@ import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
-from gradbot import net
-from gradbot.config import Settings, require, require_owner_repo
-from gradbot.errors import UserError
-from gradbot.policy import (
+from gradcli import net
+from gradcli.config import Settings, require, require_owner_repo
+from gradcli.errors import UserError
+from gradcli.policy import (
     _ALLOWED_EXTENSIONS,
     add_roster_entry,
     device_code_body,
@@ -65,7 +65,7 @@ def login(
 ) -> Path:
     """GitHub device flow with scope read:user. Returns where the token was saved."""
     client_id = require(
-        settings.client_id, "GRADBOT_CLIENT_ID",
+        settings.client_id, "GRADCLI_CLIENT_ID",
         "Ask your teacher for the course's GitHub OAuth app id.",
     )
     body = urllib.parse.urlencode(device_code_body(client_id)).encode()
@@ -73,7 +73,7 @@ def login(
     if not started_resp.ok:
         raise UserError(
             f"GitHub refused to start the login ({started_resp.status}). "
-            "Check that GRADBOT_CLIENT_ID is your course's OAuth app id."
+            "Check that GRADCLI_CLIENT_ID is your course's OAuth app id."
         )
     started = started_resp.json_object("device_code", "user_code", "verification_uri")
     print(f"Open {started['verification_uri']} and enter the code {started['user_code']}")
@@ -138,7 +138,7 @@ def collect_source_files(solution_dir: Path) -> dict[str, bytes]:
             if path.suffix.lower() in _ALLOWED_EXTENSIONS:
                 files[path.relative_to(root).as_posix()] = path.read_bytes()
     if not files:
-        raise UserError(f"GradBot found no source file (.py, .c, .cpp, .java) in {root}.")
+        raise UserError(f"GradCLI found no source file (.py, .c, .cpp, .java) in {root}.")
     return files
 
 
@@ -155,7 +155,7 @@ def _require_https(url: str) -> None:
     if parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in _LOCAL_HOSTS):
         return
     raise UserError(
-        f"GRADBOT_SUBMIT_URL must start with https:// (it is {url}). "
+        f"GRADCLI_SUBMIT_URL must start with https:// (it is {url}). "
         "Your login token is sent with the submission."
     )
 
@@ -164,7 +164,7 @@ def submit(settings: Settings, slug: str, solution_dir: Path) -> None:
     """Zip the source files and POST them to the course App with the login token."""
     slug = problem_slug(slug)
     url = require(
-        settings.submit_url, "GRADBOT_SUBMIT_URL",
+        settings.submit_url, "GRADCLI_SUBMIT_URL",
         "Your teacher turns on graded submits by giving you this URL. "
         f"Until then, practice with: grade run {slug}",
     )
@@ -178,7 +178,7 @@ def submit(settings: Settings, slug: str, solution_dir: Path) -> None:
 
     resp = net.request(
         url, "POST", data=archive, token=token, timeout=120,
-        headers={"Content-Type": "application/zip", "X-Gradbot-Slug": slug},
+        headers={"Content-Type": "application/zip", "X-GradCLI-Slug": slug},
     )
     reply = _reply_dict(resp)
     if resp.status in (401, 403):
@@ -208,7 +208,7 @@ def github_user(settings: Settings, login: str, token: str) -> dict:
     if resp.status == 404:
         raise UserError(f"No GitHub user named {login}.")
     if resp.status == 401:
-        raise UserError("GitHub rejected GRADBOT_APP_TOKEN (401 Bad credentials). Check the token.")
+        raise UserError("GitHub rejected GRADCLI_APP_TOKEN (401 Bad credentials). Check the token.")
     if not resp.ok:
         raise UserError(f"GitHub refused the lookup of {login} ({resp.status}): {net.snippet(resp.text)}")
     user = resp.json_object("login", "id")
@@ -219,7 +219,7 @@ def github_user(settings: Settings, login: str, token: str) -> dict:
 
 def roster_add(settings: Settings, login: str, roster: Path) -> None:
     token = require(
-        settings.app_token, "GRADBOT_APP_TOKEN",
+        settings.app_token, "GRADCLI_APP_TOKEN",
         "roster add asks GitHub for the student's numeric id with the faculty token.",
     )
     user = github_user(settings, login, token)
@@ -233,11 +233,11 @@ def roster_add(settings: Settings, login: str, roster: Path) -> None:
 def reset(settings: Settings, login: str, slug: str) -> None:
     """Delete the student's slot ref so they can submit once more."""
     token = require(
-        settings.app_token, "GRADBOT_APP_TOKEN",
+        settings.app_token, "GRADCLI_APP_TOKEN",
         "reset deletes the slot ref with the faculty token.",
     )
     repo = require_owner_repo(
-        settings.submissions_repo, "GRADBOT_SUBMISSIONS_REPO",
+        settings.submissions_repo, "GRADCLI_SUBMISSIONS_REPO",
         "reset deletes the slot ref in the submissions repo.",
     )
     slug = problem_slug(slug)
@@ -248,7 +248,7 @@ def reset(settings: Settings, login: str, slug: str) -> None:
     if resp.status in (404, 422):
         raise UserError(f"There is no submit slot for {user['login']} on {slug}. Nothing to reset.")
     if resp.status == 401:
-        raise UserError("GitHub rejected GRADBOT_APP_TOKEN (401 Bad credentials). Check the token.")
+        raise UserError("GitHub rejected GRADCLI_APP_TOKEN (401 Bad credentials). Check the token.")
     if not resp.ok:
         raise UserError(f"GitHub refused to delete {ref} ({resp.status}): {net.snippet(resp.text)}")
     print(f"Reset {user['login']} (id {user['id']}): deleted {ref}. They can submit {slug} once more.")

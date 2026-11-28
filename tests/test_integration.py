@@ -1,5 +1,5 @@
 """
-Integration tests for GradBot.
+Integration tests for GradCLI.
 
 End-to-end tests using the local sample problem suites — no network needed.
 These tests verify the complete pipeline: load → compile → run → render.
@@ -8,10 +8,10 @@ These tests verify the complete pipeline: load → compile → run → render.
 import io
 from pathlib import Path
 
-from gradbot.compiler import compile_solution
-from gradbot.loader import load_checks
-from gradbot.reporter import render
-from gradbot.runner import run_suite
+from gradcli.compiler import compile_solution
+from gradcli.loader import load_checks
+from gradcli.reporter import render
+from gradcli.runner import run_suite
 
 # Path to the problems directory
 PROBLEMS_DIR = Path(__file__).parent.parent / "problems"

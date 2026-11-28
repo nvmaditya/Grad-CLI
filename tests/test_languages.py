@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.cli import grade_dev
+from gradcli.cli import grade_dev
 from tests.samples_repo import TWO_SUM_CHECKS, TWO_SUM_SOLUTION, TWO_SUM_SUITE
 from tests.toolchains import needs_gcc, needs_gxx, needs_jdk
 

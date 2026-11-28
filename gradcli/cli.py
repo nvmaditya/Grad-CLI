@@ -1,11 +1,11 @@
 """
-CLI entry point for GradBot.
+CLI entry point for GradCLI.
 
 Usage::
 
-    GradBot practice/arrays/two_sum
-    GradBot submit/trees/inorder --verbose
-    GradBot --dev ./problems/arrays/two_sum --solution ./my_solution
+    gradcli practice/arrays/two_sum
+    gradcli submit/trees/inorder --verbose
+    gradcli --dev ./problems/arrays/two_sum --solution ./my_solution
 
 This module handles argument parsing, top-level dispatch, and the
 global exception handler that ensures students never see a raw traceback.
@@ -18,9 +18,9 @@ import json
 import sys
 from pathlib import Path
 
-from gradbot import __version__, config
-from gradbot.errors import UserError
-from gradbot.result import Mode
+from gradcli import __version__, config
+from gradcli.errors import UserError
+from gradcli.result import Mode
 
 _COMMANDS_HELP = """\
 commands:
@@ -39,14 +39,14 @@ Run grade COMMAND --help for the options of each command.
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Main entry point for the GradBot CLI."""
+    """Main entry point for the GradCLI command line."""
     _make_output_unbreakable()
     raw = list(sys.argv[1:] if argv is None else argv)
     if raw and raw[0] in _HANDLERS:
         try:
             _dispatch(raw)
         except KeyboardInterrupt:
-            print("\n\nGradBot cancelled. See you next time! 👋")
+            print("\n\nGradCLI cancelled. See you next time! 👋")
             sys.exit(130)
         except SystemExit:
             raise
@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         _run(args)
     except KeyboardInterrupt:
-        print("\n\nGradBot cancelled. See you next time! 👋")
+        print("\n\nGradCLI cancelled. See you next time! 👋")
         sys.exit(130)
     except SystemExit:
         raise
@@ -112,7 +112,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="grade",
         description=(
-            "GradBot — check a solution against a problem's checks.\n\n"
+            "GradCLI — check a solution against a problem's checks.\n\n"
             "Example: grade run arrays/two_sum"
         ),
         epilog=_COMMANDS_HELP,
@@ -192,17 +192,17 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version=f"GradBot {__version__}",
+        version=f"GradCLI {__version__}",
     )
 
     return parser
 
 
 def _run(args: argparse.Namespace) -> None:
-    """Execute the GradBot check pipeline."""
-    from gradbot.fetcher import FetchError, fetch, fetch_local
-    from gradbot.git import GitError, ensure_git_installed
-    from gradbot.resolver import SlugError, resolve
+    """Execute the GradCLI check pipeline."""
+    from gradcli.fetcher import FetchError, fetch, fetch_local
+    from gradcli.git import GitError, ensure_git_installed
+    from gradcli.resolver import SlugError, resolve
 
     solution_dir = Path(args.solution).resolve()
 
@@ -265,8 +265,8 @@ def _run(args: argparse.Namespace) -> None:
 
 def _handle_fatal_error(error: Exception, verbose: bool = False) -> None:
     """Handle unexpected errors gracefully — never show raw tracebacks to students."""
-    print("\n❌ Oops! GradBot ran into an unexpected problem.")
-    print("   This isn't your fault — it's a bug in GradBot.")
+    print("\n❌ Oops! GradCLI ran into an unexpected problem.")
+    print("   This isn't your fault — it's a bug in GradCLI.")
     print("   Please tell your teacher what happened.\n")
 
     if verbose:
@@ -288,7 +288,7 @@ def grade_student(
     timeout: float | None = None,
 ) -> None:
     """Public checks only. Refuse a hidden file in the suite or the solution."""
-    from gradbot.loader import LoadError, guard_student_suite
+    from gradcli.loader import LoadError, guard_student_suite
 
     try:
         guard_student_suite(suite_dir)
@@ -355,12 +355,12 @@ def _grade_one(
     timeout: float | None = None,
     faculty: bool = False,
 ):
-    from gradbot.compiler import compile_solution, restrict_languages
-    from gradbot.loader import LoadError, load_checks
-    from gradbot.reporter import render, render_compile_error
-    from gradbot.runner import run_suite
-    from gradbot.sandbox import IMAGES, ensure_image
-    from gradbot.workspace import staged_solution
+    from gradcli.compiler import compile_solution, restrict_languages
+    from gradcli.loader import LoadError, load_checks
+    from gradcli.reporter import render, render_compile_error
+    from gradcli.runner import run_suite
+    from gradcli.sandbox import IMAGES, ensure_image
+    from gradcli.workspace import staged_solution
 
     if label:
         print(f"\n{label}")
@@ -400,7 +400,7 @@ def _grade_one(
 
 
 def _write_views(public, hidden, faculty_output, student_output) -> None:
-    from gradbot.visibility import faculty_payload, student_payload
+    from gradcli.visibility import faculty_payload, student_payload
 
     if not faculty_output and not student_output:
         return
@@ -420,7 +420,7 @@ def _dispatch(argv: list[str]) -> None:
 
 
 def _cmd_dev(argv: list[str]) -> None:
-    from gradbot.fetcher import fetch_local
+    from gradcli.fetcher import fetch_local
 
     args = _local_parser("dev").parse_args(argv)
     _require_solution(Path(args.solution))
@@ -434,9 +434,9 @@ def _cmd_dev(argv: list[str]) -> None:
 
 
 def _cmd_run(argv: list[str]) -> None:
-    from gradbot.fetcher import fetch
-    from gradbot.git import ensure_git_installed
-    from gradbot.resolver import resolve
+    from gradcli.fetcher import fetch
+    from gradcli.git import ensure_git_installed
+    from gradcli.resolver import resolve
 
     args = _local_parser("run").parse_args(argv)
     _require_solution(Path(args.solution))
@@ -494,7 +494,7 @@ def _require_solution(path: Path) -> None:
 
 
 def _cmd_submit(argv: list[str]) -> None:
-    from gradbot import remote
+    from gradcli import remote
 
     parser = argparse.ArgumentParser(
         prog="grade submit",
@@ -510,7 +510,7 @@ def _cmd_submit(argv: list[str]) -> None:
 
 
 def _cmd_login(argv: list[str]) -> None:
-    from gradbot import remote
+    from gradcli import remote
 
     argparse.ArgumentParser(
         prog="grade login",
@@ -521,9 +521,9 @@ def _cmd_login(argv: list[str]) -> None:
 
 
 def _cmd_publish(argv: list[str]) -> None:
-    from gradbot.fetcher import fetch_local
-    from gradbot.policy import hidden_files_in, install_grader_workflow, publish_suite
-    from gradbot.remote import problem_slug
+    from gradcli.fetcher import fetch_local
+    from gradcli.policy import hidden_files_in, install_grader_workflow, publish_suite
+    from gradcli.remote import problem_slug
 
     parser = argparse.ArgumentParser(
         prog="grade publish",
@@ -555,7 +555,7 @@ def _cmd_publish(argv: list[str]) -> None:
 
 
 def _cmd_results(argv: list[str]) -> None:
-    from gradbot import remote
+    from gradcli import remote
 
     parser = argparse.ArgumentParser(
         prog="grade results",
@@ -568,7 +568,7 @@ def _cmd_results(argv: list[str]) -> None:
 
 
 def _cmd_reset(argv: list[str]) -> None:
-    from gradbot import remote
+    from gradcli import remote
 
     parser = argparse.ArgumentParser(
         prog="grade reset",
@@ -603,7 +603,7 @@ def _cmd_course(argv: list[str]) -> None:
     )
     roster.add_argument("--root", default="gradecli", help=_ROOT_HELP)
     args = parser.parse_args(argv)
-    from gradbot.course import CourseError, add_classroom, add_roster_row
+    from gradcli.course import CourseError, add_classroom, add_roster_row
     try:
         if args.action == "add":
             path = add_classroom(Path(args.root), args.slug, args.name)
@@ -636,7 +636,7 @@ def _cmd_assignment(argv: list[str]) -> None:
     test_add.add_argument("--expected", default=None, help="Expected output")
     test_add.add_argument("--root", default="gradecli", help=_ROOT_HELP)
     args = parser.parse_args(argv)
-    from gradbot.course import CourseError, add_assignment, add_test
+    from gradcli.course import CourseError, add_assignment, add_test
     try:
         if args.action == "add":
             add_assignment(Path(args.root), args.classroom, args.slug, args.name)
@@ -655,7 +655,7 @@ def _cmd_assignment(argv: list[str]) -> None:
 
 
 def _cmd_roster(argv: list[str]) -> None:
-    from gradbot import remote
+    from gradcli import remote
 
     parser = argparse.ArgumentParser(
         prog="grade roster",

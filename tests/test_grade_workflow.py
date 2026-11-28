@@ -1,6 +1,6 @@
 """The course grade workflow stays off GitHub Pages and clears the faculty token."""
 
-from gradbot.grade_workflow import grade_workflow_text
+from gradcli.grade_workflow import grade_workflow_text
 
 
 def test_workflow_grades_in_the_course_repo_and_hides_the_token():
@@ -16,6 +16,6 @@ def test_workflow_grades_in_the_course_repo_and_hides_the_token():
     grade = text.split("- name: Grade", 1)[1]
     assert 'GRADE_APP_TOKEN: ""' in grade
     assert 'GITHUB_TOKEN: ""' in grade
-    assert 'GRADBOT_APP_TOKEN: ""' in grade
-    assert grade.index('GRADE_APP_TOKEN: ""') < grade.index("python -m gradbot dev")
-    assert "checks_hidden.py" not in grade.split("python -m gradbot dev", 1)[1]
+    assert 'GRADCLI_APP_TOKEN: ""' in grade
+    assert grade.index('GRADE_APP_TOKEN: ""') < grade.index("python -m gradcli dev")
+    assert "checks_hidden.py" not in grade.split("python -m gradcli dev", 1)[1]

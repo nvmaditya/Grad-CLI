@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.cli import grade_dev, grade_student, main
-from gradbot.compiler import compile_solution
-from gradbot.loader import CheckFunction, SuiteConfig
-from gradbot.remote import save_login_token
-from gradbot.runner import run_suite
+from gradcli.cli import grade_dev, grade_student, main
+from gradcli.compiler import compile_solution
+from gradcli.loader import CheckFunction, SuiteConfig
+from gradcli.remote import save_login_token
+from gradcli.runner import run_suite
 
 _SUITE = """\
 problem:
@@ -21,19 +21,19 @@ scoring:
 """
 
 _PUBLIC = """\
-import gradbot
+import gradcli
 
-@gradbot.check("public ok", points=1)
+@gradcli.check("public ok", points=1)
 def test_public():
     return
 """
 
 _HIDDEN = """\
-import gradbot
+import gradcli
 
-@gradbot.check("hidden case", points=1, hint="Try a hash map")
+@gradcli.check("hidden case", points=1, hint="Try a hash map")
 def test_hidden():
-    raise gradbot.CheckFailure("Expected SECRET_9998, got 0 1", hint="Try a hash map")
+    raise gradcli.CheckFailure("Expected SECRET_9998, got 0 1", hint="Try a hash map")
 """
 
 
@@ -103,13 +103,13 @@ def test_student_grade_runs_public_checks(tmp_path: Path, capsys):
 
 
 def test_legacy_submit_does_not_ask_for_a_token(capsys, monkeypatch):
-    monkeypatch.setenv("GRADBOT_TOKEN", "ghp_leak")
+    monkeypatch.setenv("GRADCLI_TOKEN", "ghp_leak")
     with pytest.raises(SystemExit) as exc:
         main(["submit/arrays/two_sum", "--no-color"])
     assert exc.value.code == 1
     text = capsys.readouterr().out
     assert "ghp_leak" not in text
-    assert "GRADBOT_TOKEN" not in text
+    assert "GRADCLI_TOKEN" not in text
     assert "does not download" in text
 
 
@@ -135,11 +135,11 @@ def test_run_suite_forwards_docker_sandbox(tmp_path: Path, monkeypatch):
 
         return Result()
 
-    monkeypatch.setattr("gradbot.api.subprocess.run", fake_run)
+    monkeypatch.setattr("gradcli.api.subprocess.run", fake_run)
 
     def check():
-        import gradbot
-        gradbot.run(input="")
+        import gradcli
+        gradcli.run(input="")
 
     run_suite(
         SuiteConfig(name="T", topic="T"),
@@ -156,7 +156,7 @@ def test_run_suite_forwards_docker_sandbox(tmp_path: Path, monkeypatch):
 
 def test_broken_checks_file_is_reported_without_blaming_the_student(tmp_path: Path, capsys):
     suite, solution = _problem(tmp_path, hidden=False)
-    (suite / "checks.py").write_text("import gradbot\ndef broken(:\n", encoding="utf-8")
+    (suite / "checks.py").write_text("import gradcli\ndef broken(:\n", encoding="utf-8")
     with pytest.raises(SystemExit) as exc:
         main(["dev", str(suite), "--solution", str(solution), "--no-color"])
     assert exc.value.code == 1
@@ -177,11 +177,11 @@ def test_malformed_suite_yaml_is_reported_cleanly(tmp_path: Path, capsys):
 
 
 def test_malformed_practice_repo_setting_names_the_variable(tmp_path: Path, capsys, monkeypatch):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "not a repo")
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "not a repo")
     (tmp_path / "solution.py").write_text("print(1)\n", encoding="utf-8")
     with pytest.raises(SystemExit) as exc:
         main(["run", "arrays/two_sum", "--solution", str(tmp_path)])
     assert exc.value.code == 1
     out = capsys.readouterr().out
-    assert "GRADBOT_PUBLIC_REPO is 'not a repo'" in out
+    assert "GRADCLI_PUBLIC_REPO is 'not a repo'" in out
     assert "unexpected problem" not in out

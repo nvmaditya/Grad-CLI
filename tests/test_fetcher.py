@@ -1,12 +1,12 @@
-"""Tests for gradbot.fetcher — git-based test suite fetching."""
+"""Tests for gradcli.fetcher — git-based test suite fetching."""
 
 from unittest.mock import patch
 
 import pytest
 
-from gradbot.fetcher import FetchError, fetch, fetch_local
-from gradbot.git import GitError
-from gradbot.resolver import ResolvedSlug
+from gradcli.fetcher import FetchError, fetch, fetch_local
+from gradcli.git import GitError
+from gradcli.resolver import ResolvedSlug
 
 
 def _make_slug(
@@ -30,7 +30,7 @@ def _make_slug(
 class TestFetch:
     """Tests for the fetch() function."""
 
-    @patch("gradbot.fetcher.clone_or_update")
+    @patch("gradcli.fetcher.clone_or_update")
     def test_success(self, mock_clone):
         """Successful fetch returns the problem directory path."""
         resolved = _make_slug()
@@ -52,7 +52,7 @@ class TestFetch:
             offline=False,
         )
 
-    @patch("gradbot.fetcher.clone_or_update")
+    @patch("gradcli.fetcher.clone_or_update")
     def test_problem_not_found(self, mock_clone):
         """Raises FetchError when problem dir doesn't exist in repo."""
         resolved = _make_slug()
@@ -66,7 +66,7 @@ class TestFetch:
         with pytest.raises(FetchError, match="Couldn't find the problem"):
             fetch(resolved)
 
-    @patch("gradbot.fetcher.clone_or_update")
+    @patch("gradcli.fetcher.clone_or_update")
     def test_offline_mode(self, mock_clone):
         """Offline mode passes offline=True to clone_or_update."""
         resolved = _make_slug()
@@ -86,7 +86,7 @@ class TestFetch:
             offline=True,
         )
 
-    @patch("gradbot.fetcher.clone_or_update")
+    @patch("gradcli.fetcher.clone_or_update")
     def test_offline_no_cache(self, mock_clone):
         """Raises FetchError in offline mode with no cached repo."""
         resolved = _make_slug()
@@ -97,7 +97,7 @@ class TestFetch:
         with pytest.raises(FetchError, match="offline mode"):
             fetch(resolved, offline=True)
 
-    @patch("gradbot.fetcher.clone_or_update")
+    @patch("gradcli.fetcher.clone_or_update")
     def test_auth_failure_reads_as_a_missing_repo(self, mock_clone):
         """GitHub answers 'authentication failed' for a private or missing repo."""
         resolved = _make_slug()

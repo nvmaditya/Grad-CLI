@@ -10,10 +10,10 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from gradbot import __version__
-from gradbot.errors import UserError
+from gradcli import __version__
+from gradcli.errors import UserError
 
-logger = logging.getLogger("gradbot.net")
+logger = logging.getLogger("gradcli.net")
 
 TIMEOUT_SECONDS = 30
 _SNIPPET = 300
@@ -55,7 +55,7 @@ def request(
     timeout: float = TIMEOUT_SECONDS,
 ) -> Response:
     """Send one request. HTTP error statuses come back as a Response; network failures raise HttpError."""
-    req_headers = {"User-Agent": f"gradbot/{__version__}", "Accept": "application/vnd.github+json"}
+    req_headers = {"User-Agent": f"gradcli/{__version__}", "Accept": "application/vnd.github+json"}
     if token:
         req_headers["Authorization"] = f"Bearer {token}"
     if headers:

@@ -24,7 +24,7 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: python -m pip install -e ".[dev]"
       - name: ruff
-        run: ruff check gradbot tests
+        run: ruff check gradcli tests
       - name: mypy
         run: mypy
 
@@ -41,7 +41,7 @@ jobs:
             python: "3.12"
     env:
       # Fail, don't skip, if a compiler the language tests need is missing.
-      GRADBOT_REQUIRE_TOOLCHAINS: gcc,g++,jdk
+      GRADCLI_REQUIRE_TOOLCHAINS: gcc,g++,jdk
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -61,7 +61,7 @@ jobs:
     name: Docker sandbox
     runs-on: ubuntu-latest
     env:
-      GRADBOT_REQUIRE_TOOLCHAINS: docker,gcc,jdk
+      GRADCLI_REQUIRE_TOOLCHAINS: docker,gcc,jdk
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -70,7 +70,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       # Deliberately newer than the sandbox image's Java 21 JRE: the Java
-      # container test then fails if GradBot stops compiling for that JRE.
+      # container test then fails if GradCLI stops compiling for that JRE.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

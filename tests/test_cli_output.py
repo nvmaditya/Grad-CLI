@@ -10,15 +10,15 @@ from pathlib import Path
 
 import pytest
 
-from gradbot import cli
+from gradcli import cli
 
 _SUITE = 'problem:\n  name: "Écho — 回声"\n  topic: "Strings"\n'
 _CHECKS = """\
-import gradbot
+import gradcli
 
-@gradbot.check("echoes ✓ text", points=1, hint="Print the line 🙂")
+@gradcli.check("echoes ✓ text", points=1, hint="Print the line 🙂")
 def test_echo():
-    gradbot.expect_output(gradbot.run(input="héllo\\n").stdout, "héllo")
+    gradcli.expect_output(gradcli.run(input="héllo\\n").stdout, "héllo")
 """
 
 
@@ -36,7 +36,7 @@ def _problem(tmp_path: Path, solution: str) -> tuple[Path, Path]:
 def _grade_ascii(suite: Path, sol: Path) -> subprocess.CompletedProcess[bytes]:
     env = {**os.environ, "PYTHONIOENCODING": "ascii"}
     return subprocess.run(
-        [sys.executable, "-m", "gradbot", "dev", str(suite), "--solution", str(sol), "--no-color"],
+        [sys.executable, "-m", "gradcli", "dev", str(suite), "--solution", str(sol), "--no-color"],
         capture_output=True,
         env=env,
         timeout=60,
@@ -73,4 +73,4 @@ def test_fatal_error_message_survives_an_ascii_stdout(monkeypatch):
     sys.stdout.flush()
 
     assert exc.value.code == 1
-    assert b"GradBot ran into an unexpected problem" in raw.getvalue()
+    assert b"GradCLI ran into an unexpected problem" in raw.getvalue()

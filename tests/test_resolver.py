@@ -1,8 +1,8 @@
-"""Tests for gradbot.resolver — slug parsing and git origin URL construction."""
+"""Tests for gradcli.resolver — slug parsing and git origin URL construction."""
 
 import pytest
 
-from gradbot.resolver import SlugError, parse_slug, resolve
+from gradcli.resolver import SlugError, parse_slug, resolve
 
 
 class TestParseSlug:
@@ -72,15 +72,15 @@ class TestResolve:
         assert "@" not in resolved.git_origin  # no token embedded
 
     def test_submit_does_not_clone_private_tests(self, monkeypatch):
-        monkeypatch.setenv("GRADBOT_TOKEN", "ghp_test123")
+        monkeypatch.setenv("GRADCLI_TOKEN", "ghp_test123")
         with pytest.raises(SlugError, match="does not download") as raised:
             resolve("submit/arrays/two_sum")
         text = str(raised.value)
         assert "ghp_test123" not in text
-        assert "GRADBOT_TOKEN" not in text
+        assert "GRADCLI_TOKEN" not in text
 
     def test_env_var_override(self, monkeypatch):
-        monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "myorg/myrepo")
+        monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "myorg/myrepo")
         resolved = resolve("practice/arrays/two_sum")
         assert resolved.git_origin == "https://github.com/myorg/myrepo.git"
 
@@ -92,15 +92,15 @@ class TestResolve:
         assert resolved.problem_path == "arrays/two_sum"
 
     def test_local_path(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("GRADBOT_LOCAL_DIR", str(tmp_path))
+        monkeypatch.setenv("GRADCLI_LOCAL_DIR", str(tmp_path))
         resolved = resolve("practice/arrays/two_sum")
         assert resolved.local_path == tmp_path / "nvmaditya" / "gradbot-course-samples"
 
     def test_url_repos_get_distinct_cache_folders(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("GRADBOT_LOCAL_DIR", str(tmp_path))
-        monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "https://gitlab.com/a/samples.git")
+        monkeypatch.setenv("GRADCLI_LOCAL_DIR", str(tmp_path))
+        monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "https://gitlab.com/a/samples.git")
         first = resolve("practice/arrays/two_sum").local_path
-        monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "https://gitlab.com/b/samples.git")
+        monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "https://gitlab.com/b/samples.git")
         second = resolve("practice/arrays/two_sum").local_path
         assert first != second
         assert first.parent == tmp_path / "_by_url"

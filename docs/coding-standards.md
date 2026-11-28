@@ -12,9 +12,9 @@ A roster row is seven columns: GitHub id, username, email, first name, last name
 
 `grade_workflow_text()` must not contain `github.io` or the word `pages`.
 
-A secret token appears only in the step that checks out the code it is for (`secrets.GRADE_APP_TOKEN` in the course template, `secrets.GRADBOT_APP_TOKEN` in the publish template).
+A secret token appears only in the step that checks out the code it is for (`secrets.GRADE_APP_TOKEN` in the course template, `secrets.GRADCLI_APP_TOKEN` in the publish template).
 
-The grade step sets `GRADE_APP_TOKEN`, `GITHUB_TOKEN`, and `GRADBOT_APP_TOKEN` to empty before `python -m gradbot dev`.
+The grade step sets `GRADE_APP_TOKEN`, `GITHUB_TOKEN`, and `GRADCLI_APP_TOKEN` to empty before `python -m gradcli dev`.
 
 Workflow inputs reach the shell only through `env:`. No `${{ inputs.* }}` inside a `run:` block. Checkouts set `persist-credentials: false`.
 
@@ -22,9 +22,9 @@ Workflow inputs reach the shell only through `env:`. No `${{ inputs.* }}` inside
 
 An error the person at the keyboard can understand or fix is a `UserError` (or a subclass) with a message that says what to do. Never let one reach the "unexpected problem" handler.
 
-Environment variables are read in `gradbot/config.py` only, when a command runs, never at import. A new variable goes in `VARIABLES` and in `.env.example`; `tests/test_config.py` enforces both.
+Environment variables are read in `gradcli/config.py` only, when a command runs, never at import. A new variable goes in `VARIABLES` and in `.env.example`; `tests/test_config.py` enforces both.
 
-Nothing a student's program prints, and nothing a check raises, may crash GradBot. It becomes a `CheckResult`.
+Nothing a student's program prints, and nothing a check raises, may crash GradCLI. It becomes a `CheckResult`.
 
 ## Tests
 

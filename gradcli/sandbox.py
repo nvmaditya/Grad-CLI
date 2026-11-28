@@ -15,9 +15,9 @@ import os
 import subprocess
 from pathlib import Path
 
-from gradbot.errors import UserError
+from gradcli.errors import UserError
 
-logger = logging.getLogger("gradbot.sandbox")
+logger = logging.getLogger("gradcli.sandbox")
 
 CONTAINER_WORKDIR = "/work"
 

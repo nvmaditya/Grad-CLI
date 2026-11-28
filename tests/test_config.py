@@ -1,4 +1,4 @@
-"""gradbot.config reads the environment at call time; .env.example documents every variable."""
+"""gradcli.config reads the environment at call time; .env.example documents every variable."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.config import VARIABLES, ConfigError, load, require, require_owner_repo
+from gradcli.config import VARIABLES, ConfigError, load, require, require_owner_repo
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,33 +23,33 @@ def test_defaults_without_any_environment(tmp_path, monkeypatch):
 
 
 def test_values_are_read_at_call_time(monkeypatch):
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "acme/one")
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "acme/one")
     first = load().public_repo
-    monkeypatch.setenv("GRADBOT_PUBLIC_REPO", "acme/two")
+    monkeypatch.setenv("GRADCLI_PUBLIC_REPO", "acme/two")
     assert (first, load().public_repo) == ("acme/one", "acme/two")
 
 
 def test_blank_values_count_as_unset():
-    settings = load({"GRADBOT_CLIENT_ID": "   ", "GRADBOT_PUBLIC_REPO": ""})
+    settings = load({"GRADCLI_CLIENT_ID": "   ", "GRADCLI_PUBLIC_REPO": ""})
     assert settings.client_id is None
     assert settings.public_repo == "nvmaditya/gradbot-course-samples"
 
 
 def test_enterprise_urls_lose_a_trailing_slash():
-    settings = load({"GRADBOT_GITHUB_API_URL": "https://ghe.example.com/api/v3/"})
+    settings = load({"GRADCLI_GITHUB_API_URL": "https://ghe.example.com/api/v3/"})
     assert settings.github_api_url == "https://ghe.example.com/api/v3"
 
 
 def test_require_names_the_variable_and_the_reason():
-    with pytest.raises(ConfigError, match="GRADBOT_CLIENT_ID is not set. Ask your teacher"):
-        require(None, "GRADBOT_CLIENT_ID", "Ask your teacher.")
-    assert require("x", "GRADBOT_CLIENT_ID", "") == "x"
+    with pytest.raises(ConfigError, match="GRADCLI_CLIENT_ID is not set. Ask your teacher"):
+        require(None, "GRADCLI_CLIENT_ID", "Ask your teacher.")
+    assert require("x", "GRADCLI_CLIENT_ID", "") == "x"
 
 
 @pytest.mark.parametrize("value", ["acme", "acme/b/c", "acme/../x", "https://github.com/acme/x"])
 def test_require_owner_repo_refuses_other_shapes(value):
     with pytest.raises(ConfigError, match="owner/repo"):
-        require_owner_repo(value, "GRADBOT_SUBMISSIONS_REPO", "")
+        require_owner_repo(value, "GRADCLI_SUBMISSIONS_REPO", "")
 
 
 def test_env_example_documents_every_variable():
@@ -63,8 +63,8 @@ def test_env_example_documents_every_variable():
 
 
 def test_every_variable_read_by_the_code_is_declared():
-    source = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "gradbot").glob("*.py"))
-    read = set(re.findall(r'"((?:GRADBOT|GRADE)_[A-Z_]+)"', source)) | {"NO_COLOR"}
+    source = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "gradcli").glob("*.py"))
+    read = set(re.findall(r'"((?:GRADCLI|GRADE)_[A-Z_]+)"', source)) | {"NO_COLOR"}
     # Names that appear only inside the grader workflow templates or as secret-name parts.
-    workflow_only = {"GRADE_APP_TOKEN", "GRADBOT_PIP_SPEC"}
+    workflow_only = {"GRADE_APP_TOKEN", "GRADCLI_PIP_SPEC"}
     assert read - workflow_only <= {v.name for v in VARIABLES}

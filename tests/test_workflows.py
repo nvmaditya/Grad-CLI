@@ -1,4 +1,4 @@
-"""The grader workflows are valid YAML, install GradBot, and keep tokens away from student code."""
+"""The grader workflows are valid YAML, install GradCLI, and keep tokens away from student code."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from gradbot.grade_workflow import grade_workflow_text
-from gradbot.policy import INSTALL_SPEC, WORKFLOW_TEXT, publish_suite
-from gradbot.sandbox import JAVA_RELEASE
+from gradcli.grade_workflow import grade_workflow_text
+from gradcli.policy import INSTALL_SPEC, WORKFLOW_TEXT, publish_suite
+from gradcli.sandbox import JAVA_RELEASE
 from tests.samples_repo import TWO_SUM_CHECKS, TWO_SUM_SOLUTION, TWO_SUM_SUITE
 from tests.toolchains import needs_docker, with_marks
 
@@ -70,12 +70,12 @@ def test_workflow_is_dispatch_only(name):
 
 
 @pytest.mark.parametrize("name", TEMPLATES)
-def test_python_and_gradbot_are_installed_before_grading(name):
+def test_python_and_gradcli_are_installed_before_grading(name):
     order = list(_steps(TEMPLATES[name]))
-    assert order.index("Set up Python") < order.index("Install GradBot") < order.index("Grade")
-    install = _steps(TEMPLATES[name])["Install GradBot"]
-    assert install["run"] == 'python -m pip install "$GRADBOT_PIP_SPEC"'
-    assert INSTALL_SPEC in install["env"]["GRADBOT_PIP_SPEC"]
+    assert order.index("Set up Python") < order.index("Install GradCLI") < order.index("Grade")
+    install = _steps(TEMPLATES[name])["Install GradCLI"]
+    assert install["run"] == 'python -m pip install "$GRADCLI_PIP_SPEC"'
+    assert INSTALL_SPEC in install["env"]["GRADCLI_PIP_SPEC"]
 
 
 @pytest.mark.parametrize("name", TEMPLATES)
@@ -95,7 +95,7 @@ def test_checkouts_do_not_keep_credentials(name):
 def test_grade_step_clears_tokens_and_uses_the_sandbox(name):
     grade = _steps(TEMPLATES[name])["Grade"]
     assert grade["env"]["GITHUB_TOKEN"] == ""
-    assert grade["env"]["GRADBOT_APP_TOKEN"] == ""
+    assert grade["env"]["GRADCLI_APP_TOKEN"] == ""
     assert "--sandbox docker" in grade["run"]
     assert "--student-output student.json" in grade["run"]
 
@@ -103,7 +103,7 @@ def test_grade_step_clears_tokens_and_uses_the_sandbox(name):
 def test_publish_workflow_token_is_only_in_the_submission_checkout():
     users = [
         step["name"] for step in _steps(WORKFLOW_TEXT).values()
-        if "secrets.GRADBOT_APP_TOKEN" in json.dumps(step)
+        if "secrets.GRADCLI_APP_TOKEN" in json.dumps(step)
     ]
     assert users == ["Check out the submission"]
 
@@ -126,9 +126,9 @@ def test_a_broken_grader_still_fails_the_job(name):
 
 
 def test_install_spec_pins_this_version():
-    import gradbot
+    import gradcli
 
-    assert INSTALL_SPEC.endswith(f"@v{gradbot.__version__}")
+    assert INSTALL_SPEC.endswith(f"@v{gradcli.__version__}")
 
 
 @pytest.mark.skipif(shutil.which("actionlint") is None, reason="actionlint is not installed")
@@ -163,7 +163,7 @@ def test_publish_grade_step_runs_for_real(tmp_path):
         **os.environ,
         "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}",
         "GITHUB_TOKEN": "",
-        "GRADBOT_APP_TOKEN": "",
+        "GRADCLI_APP_TOKEN": "",
         "SLUG": "arrays/two_sum",
         "SUBMISSION_PATH": "arrays/two_sum/42/1",
     }

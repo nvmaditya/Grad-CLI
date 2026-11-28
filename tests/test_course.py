@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from gradbot.course import (
+from gradcli.course import (
     CourseError,
     add_assignment,
     add_classroom,
@@ -48,7 +48,7 @@ def test_assignment_slug_fits_the_repo_name_budget(tmp_path: Path):
 
 
 def test_course_add_from_the_cli(tmp_path: Path, capsys):
-    from gradbot.cli import main
+    from gradcli.cli import main
 
     main(["course", "add", "cs-fall", "--name", "CS Fall", "--root", str(tmp_path)])
     main([
@@ -119,7 +119,7 @@ def test_assignment_test_name_is_unique(tmp_path: Path):
 
 
 def test_cli_adds_a_roster_row_and_a_test(tmp_path: Path, capsys):
-    from gradbot.cli import main
+    from gradcli.cli import main
 
     root = str(tmp_path)
     main(["course", "add", "cs-fall", "--name", "CS Fall", "--root", root])
@@ -241,7 +241,7 @@ def test_optional_test_fields_are_kept_and_none_is_dropped(tmp_path: Path):
 
 
 def test_cli_reports_course_errors_without_a_traceback(tmp_path: Path, capsys):
-    from gradbot.cli import main
+    from gradcli.cli import main
 
     with pytest.raises(SystemExit) as exc:
         main(["assignment", "add", "nope", "hello", "--name", "Hello", "--root", str(tmp_path)])

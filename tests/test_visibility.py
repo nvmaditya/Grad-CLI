@@ -1,9 +1,9 @@
-"""Tests for gradbot.visibility — student vs faculty payloads."""
+"""Tests for gradcli.visibility — student vs faculty payloads."""
 
 import json
 
-from gradbot.result import CheckResult, SuiteResult
-from gradbot.visibility import faculty_payload, student_payload
+from gradcli.result import CheckResult, SuiteResult
+from gradcli.visibility import faculty_payload, student_payload
 
 SECRET = "SECRET_9998"
 

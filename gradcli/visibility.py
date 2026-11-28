@@ -6,7 +6,7 @@ keeps only the fields safe to post: expected output lives in cause and log.
 
 from __future__ import annotations
 
-from gradbot.result import SuiteResult
+from gradcli.result import SuiteResult
 
 _STUDENT_CHECK_KEYS = (
     "name",

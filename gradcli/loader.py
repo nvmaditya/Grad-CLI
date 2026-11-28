@@ -1,25 +1,28 @@
 """
-Dynamic check discovery and loading for GradBot.
+Dynamic check discovery and loading for GradCLI.
 
 Reads ``suite.yaml``, imports ``checks.py`` via importlib, discovers all
-functions decorated with ``@gradbot.check``, builds the dependency DAG,
+functions decorated with ``@gradcli.check``, builds the dependency DAG,
 and returns checks in topological order.
 """
 
 from __future__ import annotations
 
+import importlib.abc
 import importlib.util
 import sys
 from collections import defaultdict, deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from importlib.machinery import ModuleSpec
 from pathlib import Path
+from types import ModuleType
 
 import yaml
 
-from gradbot.errors import UserError
+from gradcli.errors import UserError
 
-# ── @gradbot.check decorator ──────────────────────────────────────────
+# ── @gradcli.check decorator ──────────────────────────────────────────
 
 # Global registry populated during module import
 _registered_checks: list[CheckFunction] = []
@@ -45,7 +48,7 @@ def check(
     hint: str | None = None,
 ):
     """
-    Decorator that registers a function as a GradBot check.
+    Decorator that registers a function as a GradCLI check.
 
     Args:
         name: Human-readable name shown in results (e.g. "Basic case works")
@@ -55,12 +58,12 @@ def check(
 
     Usage::
 
-        @gradbot.check("Basic case works", points=1)
+        @gradcli.check("Basic case works", points=1)
         def test_basic():
-            result = gradbot.run(input="4\\n2 7 11 15\\n9\\n")
-            gradbot.expect_output(result.stdout.strip(), "0 1")
+            result = gradcli.run(input="4\\n2 7 11 15\\n9\\n")
+            gradcli.expect_output(result.stdout.strip(), "0 1")
 
-        @gradbot.check("Handles negatives", depends_on="test_basic", points=1)
+        @gradcli.check("Handles negatives", depends_on="test_basic", points=1)
         def test_negatives():
             ...
     """
@@ -77,7 +80,7 @@ def check(
         )
         _registered_checks.append(cf)
         # Attach metadata to the function for introspection
-        func._gradbot_check = cf  # type: ignore[attr-defined]
+        func._gradcli_check = cf  # type: ignore[attr-defined]
         return func
 
     return decorator
@@ -98,7 +101,7 @@ class SuiteConfig:
     name: str = "Unnamed Problem"
     topic: str = "General"
     languages: list[str] = field(default_factory=lambda: list(LANGUAGES))
-    time_limit: float = DEFAULT_TIME_LIMIT  # default timeout for gradbot.run()
+    time_limit: float = DEFAULT_TIME_LIMIT  # default timeout for gradcli.run()
     total_points: int = 0          # 0: not stated; dev warns if it disagrees with the checks
     general_hint: str = ""         # shown when a run misses marks
     raw: dict = field(default_factory=dict)  # the raw yaml dict
@@ -139,7 +142,7 @@ def load_suite_config(suite_dir: Path) -> SuiteConfig:
     if unknown:
         raise LoadError(
             f"problem.languages in suite.yaml ({suite_dir}) lists {', '.join(unknown)}. "
-            f"GradBot supports {', '.join(LANGUAGES)}."
+            f"GradCLI supports {', '.join(LANGUAGES)}."
         )
 
     time_limit = problem.get("time_limit", DEFAULT_TIME_LIMIT)
@@ -188,7 +191,7 @@ def load_checks(
 
     1. Reads suite.yaml
     2. Imports checks_filename (default checks.py) using importlib
-    3. Collects all @gradbot.check-decorated functions
+    3. Collects all @gradcli.check-decorated functions
     4. Builds dependency DAG and validates it
     5. Returns checks in topological order
 
@@ -216,7 +219,7 @@ def load_checks(
     if not checks:
         raise LoadError(
             f"No checks found in {checks_path}.\n"
-            f"Make sure your {checks_filename} has functions decorated with @gradbot.check()"
+            f"Make sure your {checks_filename} has functions decorated with @gradcli.check()"
         )
 
     # Validate and sort
@@ -256,7 +259,7 @@ def _import_checks_module(checks_path: Path) -> list[CheckFunction]:
     _registered_checks.clear()
 
     # Create a unique module name to avoid conflicts
-    module_name = f"_gradbot_checks_{id(checks_path)}"
+    module_name = f"_gradcli_checks_{id(checks_path)}"
 
     spec = importlib.util.spec_from_file_location(module_name, str(checks_path))
     if spec is None or spec.loader is None:
@@ -264,8 +267,9 @@ def _import_checks_module(checks_path: Path) -> list[CheckFunction]:
 
     module = importlib.util.module_from_spec(spec)
 
-    # Make sure 'gradbot' is importable within the checks module
-    # (it should be, since we're running from an installed package)
+    # 'gradcli' is importable because we run from the installed package.
+    # Checks written before the rename say 'import gradbot'; see below.
+    _alias_legacy_name()
     old_path = sys.path.copy()
     old_dont_write = sys.dont_write_bytecode
     # No __pycache__ next to checks.py: the suite may be a git clone or a
@@ -276,7 +280,7 @@ def _import_checks_module(checks_path: Path) -> list[CheckFunction]:
     except Exception as e:
         raise LoadError(
             f"Error importing {checks_path.name}:\n  {type(e).__name__}: {e}\n"
-            "Make sure the checks file is valid Python with correct gradbot imports."
+            "Make sure the checks file is valid Python with correct gradcli imports."
         ) from e
     finally:
         sys.path = old_path
@@ -287,6 +291,41 @@ def _import_checks_module(checks_path: Path) -> list[CheckFunction]:
     _registered_checks.clear()
 
     return checks
+
+
+# ── Legacy name: import gradbot ──────────────────────────────────────
+
+# GradCLI used to be called GradBot. Checks files written before the rename,
+# including the public demo course's, say 'import gradbot'. This finder
+# answers 'gradbot' and 'gradbot.*' with the matching gradcli module itself,
+# so @gradbot.check registers here and gradbot.CheckFailure is the class the
+# runner catches. It goes first on sys.meta_path so that a stale install of
+# the old package cannot shadow it.
+_LEGACY_NAME = "gradbot"
+
+
+class _LegacyNameFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    def find_spec(
+        self, fullname: str, path: Sequence[str] | None, target: ModuleType | None = None,
+    ) -> ModuleSpec | None:
+        if fullname == _LEGACY_NAME or fullname.startswith(_LEGACY_NAME + "."):
+            return importlib.util.spec_from_loader(fullname, self)
+        return None
+
+    def create_module(self, spec: ModuleSpec) -> ModuleType | None:
+        return None
+
+    def exec_module(self, module: ModuleType) -> None:
+        # The import system reads the module back from sys.modules after this
+        # call, so swapping in the real module is the supported way to alias.
+        real = importlib.import_module("gradcli" + module.__name__[len(_LEGACY_NAME):])
+        sys.modules[module.__name__] = real
+
+
+def _alias_legacy_name() -> None:
+    """Install the finder once. It stays, so checks may also import gradbot lazily."""
+    if not any(isinstance(finder, _LegacyNameFinder) for finder in sys.meta_path):
+        sys.meta_path.insert(0, _LegacyNameFinder())
 
 
 def _topological_sort(checks: list[CheckFunction]) -> list[CheckFunction]:
@@ -308,7 +347,7 @@ def _topological_sort(checks: list[CheckFunction]) -> list[CheckFunction]:
         if c.slug in by_slug:
             raise LoadError(
                 f"Two checks are both named '{c.slug}'. "
-                "Give each @gradbot.check function its own name."
+                "Give each @gradcli.check function its own name."
             )
         if not isinstance(c.points, int) or isinstance(c.points, bool) or c.points < 0:
             raise LoadError(f"Check '{c.slug}' has points={c.points!r}; points must be a whole number >= 0.")
@@ -356,7 +395,7 @@ def _topological_sort(checks: list[CheckFunction]) -> list[CheckFunction]:
         remaining = {c.slug for c in checks} - {c.slug for c in ordered}
         raise LoadError(
             f"Circular dependency detected among checks: {', '.join(remaining)}\n"
-            "Check the 'depends_on' values in your @gradbot.check() decorators."
+            "Check the 'depends_on' values in your @gradcli.check() decorators."
         )
 
     return ordered

@@ -4,16 +4,36 @@ from __future__ import annotations
 
 import json
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class Headers(dict[str, str]):
+    """Header names are case-insensitive, as in any HTTP server.
+
+    urllib re-cases names on the wire (X-GradCLI-Slug arrives as
+    X-Gradcli-Slug), so tests look headers up by their documented spelling.
+    """
+
+    def __init__(self, items: Iterable[tuple[str, str]]) -> None:
+        super().__init__((name.lower(), value) for name, value in items)
+
+    def __getitem__(self, name: str) -> str:
+        return super().__getitem__(name.lower())
+
+    def __contains__(self, name: object) -> bool:
+        return isinstance(name, str) and super().__contains__(name.lower())
+
+    def get(self, name: str, default: str | None = None) -> str | None:
+        return super().get(name.lower(), default)
 
 
 @dataclass
 class Request:
     method: str
     path: str
-    headers: dict[str, str]
+    headers: Headers
     body: bytes
 
 
@@ -38,7 +58,7 @@ class FakeServer:
         class Handler(BaseHTTPRequestHandler):
             def _serve(self) -> None:
                 length = int(self.headers.get("Content-Length") or 0)
-                req = Request(self.command, self.path, dict(self.headers), self.rfile.read(length))
+                req = Request(self.command, self.path, Headers(self.headers.items()), self.rfile.read(length))
                 server.requests.append(req)
                 reply = server._reply(req)
                 payload = reply.body

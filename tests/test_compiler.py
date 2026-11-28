@@ -1,17 +1,17 @@
-"""Tests for gradbot.compiler — language detection and compilation."""
+"""Tests for gradcli.compiler — language detection and compilation."""
 
 import sys
 
-import gradbot
-from gradbot.compiler import (
+import gradcli
+from gradcli.compiler import (
     CompileResult,
     _extract_friendly_error,
     compile_solution,
     detect_language,
     get_run_command,
 )
-from gradbot.loader import CheckFunction, SuiteConfig
-from gradbot.runner import run_suite
+from gradcli.loader import CheckFunction, SuiteConfig
+from gradcli.runner import run_suite
 
 
 class TestDetectLanguage:
@@ -122,7 +122,7 @@ class TestGetRunCommand:
 
 
 class TestPythonInterpreter:
-    """Python solutions run under the interpreter running GradBot, not `python` on PATH."""
+    """Python solutions run under the interpreter running GradCLI, not `python` on PATH."""
 
     def test_run_command_uses_the_current_interpreter(self):
         cr = CompileResult(success=True, language="python", binary_path="solution.py")
@@ -135,8 +135,8 @@ class TestPythonInterpreter:
         monkeypatch.setenv("PATH", str(tmp_path / "empty-bin"))
 
         def check():
-            result = gradbot.run(input="abc\n")
-            gradbot.expect_output(result.stdout, "cba")
+            result = gradcli.run(input="abc\n")
+            gradcli.expect_output(result.stdout, "cba")
 
         result = run_suite(
             SuiteConfig(name="Reverse", topic="Strings"),

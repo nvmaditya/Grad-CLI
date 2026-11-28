@@ -1,5 +1,5 @@
 """
-Result dataclasses for GradBot.
+Result dataclasses for GradCLI.
 
 Every check produces a CheckResult; every suite run produces a SuiteResult.
 These are the core data types that flow through the entire system:

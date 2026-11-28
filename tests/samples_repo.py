@@ -8,11 +8,11 @@ from pathlib import Path
 TWO_SUM_SUITE = 'problem:\n  name: "Two Sum"\n  topic: "Arrays"\n'
 
 TWO_SUM_CHECKS = """\
-import gradbot
+import gradcli
 
-@gradbot.check("basic", points=1, hint="Use a hash map")
+@gradcli.check("basic", points=1, hint="Use a hash map")
 def test_basic():
-    gradbot.expect_output(gradbot.run(input="4\\n2 7 11 15\\n9\\n").stdout, "0 1")
+    gradcli.expect_output(gradcli.run(input="4\\n2 7 11 15\\n9\\n").stdout, "0 1")
 """
 
 TWO_SUM_SOLUTION = """\

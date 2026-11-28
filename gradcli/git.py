@@ -1,12 +1,12 @@
 """
-Git CLI wrapper for GradBot.
+Git CLI wrapper for GradCLI.
 
-A thin wrapper around git commands via subprocess. GradBot uses git directly
+A thin wrapper around git commands via subprocess. GradCLI uses git directly
 (shallow clones, fetch, checkout) instead of downloading tarballs.
 
 ``clone_or_update()`` does:
     git init → git remote add origin → git fetch --depth 1 <ref>
-    → git update-ref refs/gradbot-cache/<ref> FETCH_HEAD → git checkout --detach
+    → git update-ref refs/gradcli-cache/<ref> FETCH_HEAD → git checkout --detach
 
 Each requested ref (branch, tag or full commit hash) gets its own cache ref,
 so ``--offline`` and a network failure can only ever reuse the same ref.
@@ -20,9 +20,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from gradbot.errors import UserError
+from gradcli.errors import UserError
 
-logger = logging.getLogger("gradbot.git")
+logger = logging.getLogger("gradcli.git")
 
 
 class GitError(UserError):
@@ -102,7 +102,7 @@ def ensure_git_installed() -> None:
         run_git("--version", timeout=5)
     except GitError:
         raise GitError(
-            "GradBot needs Git to download test suites, but Git isn't installed.\n"
+            "GradCLI needs Git to download test suites, but Git isn't installed.\n"
             "Ask your teacher to install Git:\n"
             "  • Windows: https://git-scm.com/download/win\n"
             "  • macOS:   brew install git\n"
@@ -110,7 +110,7 @@ def ensure_git_installed() -> None:
         ) from None
 
 
-CACHE_REF_PREFIX = "refs/gradbot-cache/"
+CACHE_REF_PREFIX = "refs/gradcli-cache/"
 
 
 def _git_env() -> dict[str, str]:
@@ -178,7 +178,7 @@ def clone_or_update(
     if offline:
         if not has_cached(local_path, ref):
             raise GitError(
-                "You're in offline mode, but GradBot hasn't downloaded "
+                "You're in offline mode, but GradCLI hasn't downloaded "
                 f"'{ref}' of this problem repo before.\n"
                 "Connect to the internet and try again without --offline."
             )

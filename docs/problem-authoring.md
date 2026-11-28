@@ -1,6 +1,6 @@
 # Writing a problem
 
-A problem is a folder. GradBot reads `suite.yaml` for settings and imports
+A problem is a folder. GradCLI reads `suite.yaml` for settings and imports
 `checks.py` (and, for faculty, `checks_hidden.py`) to find the checks.
 
 ```
@@ -35,16 +35,16 @@ hints:
   general: "Think about what data structure lets you look up values instantly."
 ```
 
-| Key | Default | What GradBot does with it |
+| Key | Default | What GradCLI does with it |
 |---|---|---|
 | `problem.name` | `Unnamed Problem` | Shown in the result header. |
 | `problem.topic` | `General` | Shown in the result header. |
 | `problem.languages` | all four | A solution in another language is refused before any check runs: "This problem accepts C and C++. Your folder has Java". Allowed values: `python`, `c`, `cpp`, `java`. |
-| `problem.time_limit` | `5` | Seconds each `gradbot.run()` may take when the check does not pass `timeout=`. `grade run --timeout` and `grade dev --timeout` override it. |
+| `problem.time_limit` | `5` | Seconds each `gradcli.run()` may take when the check does not pass `timeout=`. `grade run --timeout` and `grade dev --timeout` override it. |
 | `scoring.total_points` | not set | `grade dev` warns when it differs from the points `checks.py` awards. The score always comes from the checks. |
 | `hints.general` | none | Shown under the score whenever a run misses marks, and included in the JSON result. |
 
-Other keys (`difficulty`, `description`, ...) are ignored by GradBot and can
+Other keys (`difficulty`, `description`, ...) are ignored by GradCLI and can
 stay for people reading the file. A malformed file (bad YAML, a list where a
 mapping belongs, an unknown language, a `time_limit` of 0) stops the run with
 a message naming the key.
@@ -54,24 +54,24 @@ Memory limits are not enforced yet; they are on the roadmap.
 ## Checks
 
 ```python
-import gradbot
+import gradcli
 
-@gradbot.check("Basic case", points=1, hint="Try every pair first.")
+@gradcli.check("Basic case", points=1, hint="Try every pair first.")
 def test_basic():
-    result = gradbot.run(input="4\n2 7 11 15\n9\n")
-    gradbot.expect_output(result.stdout, "0 1")
+    result = gradcli.run(input="4\n2 7 11 15\n9\n")
+    gradcli.expect_output(result.stdout, "0 1")
 
-@gradbot.check("Large input", depends_on="test_basic", points=1,
+@gradcli.check("Large input", depends_on="test_basic", points=1,
                hint="A hash map makes this one pass.")
 def test_large():
     nums = list(range(10_000))
-    result = gradbot.run(input=f"{len(nums)}\n{' '.join(map(str, nums))}\n19997\n", timeout=2)
+    result = gradcli.run(input=f"{len(nums)}\n{' '.join(map(str, nums))}\n19997\n", timeout=2)
     if result.timed_out:
-        raise gradbot.CheckFailure("too slow")
-    gradbot.expect_output(result.stdout, "9998 9999")
+        raise gradcli.CheckFailure("too slow")
+    gradcli.expect_output(result.stdout, "9998 9999")
 ```
 
-### `@gradbot.check(name, depends_on=None, points=1, hint=None)`
+### `@gradcli.check(name, depends_on=None, points=1, hint=None)`
 
 | Argument | Meaning |
 |---|---|
@@ -86,7 +86,7 @@ a dependency cycle are all refused when the file loads.
 
 ### Running the program
 
-`gradbot.run(input="", timeout=None, args=None)` runs the student's program
+`gradcli.run(input="", timeout=None, args=None)` runs the student's program
 with `input` on stdin and returns a `RunResult`:
 
 | Field | |
@@ -108,7 +108,7 @@ variables whose names contain `TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIAL`,
 | `expect_sequence(actual, expected, hint=None)` | The whitespace-separated tokens equal `[str(x) for x in expected]`. |
 | `expect_exit(result, code=0, hint=None)` | The program exited with `code` and did not time out. |
 | `file_exists(name, hint=None)` | A file called `name` exists in the program's working folder (a fresh copy of the solution folder, plus anything the program wrote). |
-| `raise gradbot.CheckFailure(message, hint=None)` | Never; fails the check with your message. |
+| `raise gradcli.CheckFailure(message, hint=None)` | Never; fails the check with your message. |
 
 A plain `assert` also fails a check. Its message goes to the faculty result
 only, never to the hint, because it often contains the expected answer.
@@ -116,7 +116,7 @@ only, never to the hint, because it often contains the expected answer.
 ### Which hint the student sees
 
 1. The `hint=` passed to the call that failed.
-2. Otherwise the `hint=` on `@gradbot.check`.
+2. Otherwise the `hint=` on `@gradcli.check`.
 3. Otherwise a generic one ("Your output doesn't match what was expected").
 
 An exception that is not a check failure (a bug in the checks file) marks the
@@ -185,16 +185,16 @@ hints:
 `checks.py`:
 
 ```python
-import gradbot
+import gradcli
 
-@gradbot.check("Basic case", points=1, hint="Try the simplest input first.")
+@gradcli.check("Basic case", points=1, hint="Try the simplest input first.")
 def test_basic():
-    gradbot.expect_output(gradbot.run(input="5\n3 1 4 1 5\n").stdout, "5")
+    gradcli.expect_output(gradcli.run(input="5\n3 1 4 1 5\n").stdout, "5")
 
-@gradbot.check("Negative numbers", depends_on="test_basic", points=1,
+@gradcli.check("Negative numbers", depends_on="test_basic", points=1,
                hint="-1 is greater than -10.")
 def test_negatives():
-    gradbot.expect_output(gradbot.run(input="3\n-5 -2 -8\n").stdout, "-2")
+    gradcli.expect_output(gradcli.run(input="3\n-5 -2 -8\n").stdout, "-2")
 ```
 
 `sample_solution/solution.py`:

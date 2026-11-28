@@ -1,4 +1,4 @@
-# GradBot — course grade workflow for a free GitHub organization.
+# GradCLI — course grade workflow for a free GitHub organization.
 # Copyright (C) 2026 Aditya Khandelwal
 # SPDX-License-Identifier: GPL-3.0-only
 
@@ -6,8 +6,8 @@
 
 from __future__ import annotations
 
-from gradbot.policy import INSTALL_SPEC
-from gradbot.sandbox import JAVA_RELEASE
+from gradcli.policy import INSTALL_SPEC
+from gradcli.sandbox import JAVA_RELEASE
 
 
 def grade_workflow_text() -> str:
@@ -72,21 +72,21 @@ jobs:
           distribution: temurin
           java-version: "@JAVA_RELEASE@"
 
-      - name: Install GradBot
+      - name: Install GradCLI
         env:
-          GRADBOT_PIP_SPEC: ${{ vars.GRADBOT_PIP_SPEC || '@INSTALL_SPEC@' }}
-        run: python -m pip install "$GRADBOT_PIP_SPEC"
+          GRADCLI_PIP_SPEC: ${{ vars.GRADCLI_PIP_SPEC || '@INSTALL_SPEC@' }}
+        run: python -m pip install "$GRADCLI_PIP_SPEC"
 
       - name: Grade
         continue-on-error: true
         env:
           GRADE_APP_TOKEN: ""
           GITHUB_TOKEN: ""
-          GRADBOT_APP_TOKEN: ""
+          GRADCLI_APP_TOKEN: ""
           SLUG: ${{ inputs.slug }}
         run: |
           case "$SLUG" in *..*) echo "refusing a path with .."; exit 1;; esac
-          python -m gradbot dev "course/$SLUG" --solution submission --sandbox docker --output faculty.json --student-output student.json
+          python -m gradcli dev "course/$SLUG" --solution submission --sandbox docker --output faculty.json --student-output student.json
 
       - name: Check that grading finished
         # The Grade step may fail because the student's program did; that is
