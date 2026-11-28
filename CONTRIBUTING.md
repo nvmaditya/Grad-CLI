@@ -26,15 +26,17 @@ mypy
 pytest --cov
 ```
 
-All three must pass. CI runs the same commands on Python 3.10–3.14.
+All three must pass. CI runs the same commands on Python 3.10–3.14. Ruff's
+rules (line length 110, sorted imports) and mypy's settings are in
+`pyproject.toml`.
 
 ## Tests
 
 - **A bug gets its regression test first.** Write the test, watch it fail,
   then fix the code. Say in the commit that it failed before.
 - **Assert literals a reader can check**, not values rebuilt the way the
-  implementation builds them. More rules are in
-  [docs/coding-standards.md](docs/coding-standards.md).
+  implementation builds them. Test through a public function or the `grade`
+  command.
 - **The default suite is offline and free.** Use `tests/fake_github.py` (a
   local HTTP server) for GitHub and course-App calls, and
   `tests/samples_repo.py` (bare git repos on disk) for practice fetches.
@@ -53,10 +55,16 @@ All three must pass. CI runs the same commands on Python 3.10–3.14.
 
 ## Code
 
-- Environment variables are read only in `gradcli/config.py`. A new one also
-  goes in `VARIABLES` and `.env.example`.
+- Environment variables are read only in `gradcli/config.py`, when a command
+  runs, never at import. A new one also goes in `VARIABLES` and
+  `.env.example`; `tests/test_config.py` checks both.
 - An error the user can fix is a `UserError` with a message that says what
   to do. The CLI prints it without a traceback.
+- Nothing a student's program prints, and nothing a check raises, may crash
+  GradCLI. It is reported as a check result (`fail` or `error`).
+- In the workflow templates, inputs reach the shell only through `env:` (no
+  `${{ inputs.* }}` inside a `run:` block), and checkouts set
+  `persist-credentials: false`.
 - New Python files start with `# SPDX-License-Identifier: GPL-3.0-only`.
 - Add a runtime dependency only with a good reason. GradCLI needs only PyYAML.
 

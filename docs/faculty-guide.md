@@ -37,6 +37,11 @@ checks award.
 `grade results faculty.json` prints a result with every `cause` and `log`
 removed, for pasting where students can see it.
 
+`--sandbox docker` covers running the program, not building it: C, C++ and
+Java are compiled on your machine first. Before you grade folders you
+collected yourself, cut them down to source files and delete symlinks
+([how, and why](../README.md#grading-on-your-own-computer)).
+
 Keep expected answers out of hint text. Hints are shown to students on
 purpose.
 
@@ -59,19 +64,19 @@ writing anything if the samples tree already contains a `checks_hidden.py`
 anywhere. Commit and push both trees with the tool you already use, then tell
 students the samples repo name (`GRADCLI_PUBLIC_REPO`).
 
-## Graded submits: what exists and what you deploy
+## Graded submits: what exists and what you write and host
 
 One graded submit per student per problem works like this:
 
 ```
-student                   course App (you deploy)            GitHub
+student                   course App (you write and host it)   GitHub
 grade login  ───────────────────────────────────────────▶  device flow, scope read:user
 grade submit ──zip + token──▶ accept_zip()
                               ├ identity: GET /user with the student token
                               ├ roster check by numeric id
                               ├ create refs/gradcli/slots/<slug>/<id>  (the lock)
                               ├ commit the files to the submissions repo
-                              └ dispatch grade.yml in the tests repo ──▶ hidden checks in Docker
+                              └ dispatch grade.yml in the tests repo ──▶ hidden checks, program in Docker
 ```
 
 **In this repository and tested:** the `login` and `submit` client, the
@@ -87,11 +92,20 @@ The App receives a `POST` with the zip as the body,
 and calls:
 
 ```python
-from gradcli.policy import accept_zip, parse_roster
+from gradcli.policy import PolicyError, accept_zip, parse_roster
 
-result = accept_zip(ops, token, slug, zip_bytes, parse_roster(roster_yml_text))
-# result.accepted, result.reason ("accepted", "not on roster", "already submitted", "retry", ...)
+roster = parse_roster(roster_yml_text)
+try:
+    result = accept_zip(ops, token, slug, zip_bytes, roster)
+except PolicyError as exc:  # a refused zip; no ref was created
+    respond(400, {"accepted": False, "reason": str(exc)})
+else:
+    # result.reason: "accepted", "not on roster", "already submitted", "retry", ...
+    status = 200 if result.accepted else (401 if result.reason == "unknown token" else 409)
+    respond(status, {"accepted": result.accepted, "reason": result.reason})
 ```
+
+`respond` stands for however your web framework sends a reply.
 
 `ops` is your GitHub client with five methods: `identity(token)` returning
 `Identity(user_id, login)` (raise `PolicyError` for a bad token),
@@ -99,14 +113,44 @@ result = accept_zip(ops, token, slug, zip_bytes, parse_roster(roster_yml_text))
 create-ref call is), `delete_ref(ref)`, `commit(slug, user_id, login, files)`
 and `dispatch(slug, user_id)`. `accept_zip` checks the zip before any ref
 exists: no path escapes, no `checks.py`, `checks_hidden.py` or `.github`, at
-most 1 MB. If `commit` or `dispatch` raises, it deletes the ref so the student
+most 1 MB. A zip that breaks these rules (or is not a zip) raises
+`PolicyError` instead of returning a result. Then it looks up the student,
+checks the roster, and creates the slot ref before it commits or dispatches
+anything. If `commit` or `dispatch` raises, it deletes the ref so the student
 can retry. Once dispatched, the slot stays used even if the program fails.
-Reply with HTTP 200 for accepted, 409 for refused and 401 for a bad token,
-and a JSON body `{"accepted": ..., "reason": ...}`. `grade submit` shows the
-reason to the student.
+Reply with HTTP 200 for accepted, 400 for a refused zip, 401 for a bad token
+and 409 for any other refusal, and a JSON body
+`{"accepted": ..., "reason": ...}`. `grade submit` shows the reason to the
+student.
 
 `tests/test_e2e.py` contains a working in-memory App (`CourseApp`) that does
 exactly this, driven by the real `grade` command. Use it as the reference.
+
+### The OAuth app and the faculty token
+
+Graded submits need two things from GitHub besides the three repos.
+
+**An OAuth app, for `grade login`.** Create it under your organization's
+Settings, Developer settings, OAuth Apps (or your own account's). The
+homepage and callback URLs are not used by `grade login`, so any URL of
+yours will do. After creating it, tick **Enable Device Flow** in the app's
+settings, or `grade login` cannot start. Its Client ID is
+`GRADCLI_CLIENT_ID`, which you give students. Students need no client secret.
+
+**A faculty token, `GRADCLI_APP_TOKEN`.** `grade roster add` uses it to look
+up a login's numeric id, `grade reset` uses it to delete a slot ref in the
+submissions repo, and the grader workflow uses it, as a tests-repo secret,
+to check out the submission. A fine-grained personal access token covers
+that: resource owner your organization, access to the submissions repo only,
+and the repository permission Contents set to read and write (Metadata read
+is added automatically). Avoid a classic token with the `repo` scope, which
+reaches every repository you can. Note the token's expiry date: once it
+expires, resets and grading stop. Your course App needs its own credentials
+for its five operations, including running `grade.yml` in the tests repo.
+
+Nobody has set these up for a live course yet, so if a GitHub settings page
+looks different, follow GitHub's own docs for OAuth apps and fine-grained
+tokens.
 
 ### Roster and second chances
 
@@ -118,8 +162,9 @@ export GRADCLI_SUBMISSIONS_REPO=your-org/course-submissions
 grade reset octocat arrays/two_sum                 # deletes the slot ref: one more submit
 ```
 
-The roster stores GitHub's numeric id, not the login, so a renamed account
-keeps its place and a typed id can never enroll the wrong person.
+The roster is keyed by GitHub's numeric id (the login is kept next to it
+only as a label), so a renamed account keeps its place and a typed id can
+never enroll the wrong person.
 
 ### The grader workflow
 
@@ -132,8 +177,12 @@ runs only on `workflow_dispatch` with `slug`, `user_id` and
 2. installs Python 3.12, JDK 21 (Java is compiled on the runner with
    `--release 21` for the sandbox image's Java 21 runtime) and GradCLI,
 3. runs `grade dev --sandbox docker` with every token cleared: the student
-   program runs in a container with no network, 512 MB, 256 processes, as a
-   non-root user, with only the solution folder mounted,
+   program runs in a container with no network, 512 MB, 256 processes, as
+   the runner's own user (not root on GitHub-hosted runners), with only the
+   solution folder mounted. C, C++ and Java are compiled on the runner,
+   outside the container, so a crafted C or C++ build can read the hidden
+   checks (see the README's
+   [what it doesn't catch](../README.md#what-it-doesnt-catch)),
 4. fails the run if grading itself broke (no `student.json`), but not when
    the student's program fails,
 5. keeps `faculty.json` and `student.json` as a run artifact.
@@ -146,8 +195,7 @@ requirement (a fork, a commit).
 
 The template's structure is tested, and a Docker-only test runs its Grade
 step's script against a published tree (CI's Docker job runs it). The
-workflow itself has not yet been dispatched on GitHub; see
-[VERIFICATION_REPORT.md](../VERIFICATION_REPORT.md).
+workflow itself has not yet been dispatched on GitHub.
 
 ## Classroom files (preview)
 
@@ -159,7 +207,7 @@ grade assignment test-add cs-fall hello --name "prints hello" --type io --points
 ```
 
 These write `classroom.json`, `roster.csv` and `assignments.json` under
-`gradecli/`. They are the first step of running a course from one private
-repo on a free GitHub organization. The later steps (creating the repo, team
-invites, starter repos, tag-based submits, a score book) are on the roadmap;
-see [design/course-repo-spec.md](design/course-repo-spec.md).
+`gradecli/` (that spelling is intended; change it with `--root`). They are a preview of running a course from one private
+repo on a free GitHub organization. Creating that repo, team invites, starter
+repos, tag-based submits and a score book are on the
+[roadmap](../README.md#roadmap).

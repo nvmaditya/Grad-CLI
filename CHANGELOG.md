@@ -38,8 +38,7 @@ All notable changes to GradCLI. The format follows
 ## [1.0.0] - 2026-11-01
 
 The first release that is tested end to end. Every bug below has a
-regression test that failed before its fix. [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md)
-lists the test that covers each feature.
+regression test that failed before its fix.
 
 ### Fixed
 
@@ -129,7 +128,7 @@ lists the test that covers each feature.
 - `scoring.pass_threshold` and `problem.memory_limit_mb` are no longer read
   (the first contradicted the full-marks exit code; the second is on the
   roadmap).
-- Docs live in `docs/`; design history is in `docs/design/`.
+- Docs live in `docs/`.
 
 ### Removed
 
@@ -147,8 +146,8 @@ Initial development, recorded in the git history:
   `grade publish`, student-safe JSON.
 - The submit rules (`gradcli.policy`): roster by GitHub id, one slot ref,
   zip checks, rollback on failure; device login, roster and reset commands.
-- The first two steps of the course-repo design: classroom files and the
-  grade workflow text.
+- Preview classroom files (`grade course`, `grade assignment`) and a grader
+  workflow for running a course from one repo.
 
 [Unreleased]: https://github.com/nvmaditya/Grad-CLI/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/nvmaditya/Grad-CLI/releases/tag/v1.0.0

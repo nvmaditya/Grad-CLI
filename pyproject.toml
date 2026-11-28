@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gradcli"
 dynamic = ["version"]
-description = "Autograder for programming courses on a free GitHub organization. Hidden checks never reach the student."
+description = "Free autograding CLI for Python, C, C++ and Java courses: students practise on public checks; hidden checks grade them and never reach their computers."
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]

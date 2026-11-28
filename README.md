@@ -1,89 +1,194 @@
 # GradCLI
 
-**An autograder for programming courses that runs on a free GitHub organization, and keeps hidden tests off students' machines.**
+**Grade coding assignments for free, without handing students the tests.**
+
+Automatic grading needs tests. If students can read the tests, some will
+write code that prints the expected answers instead of solving the problem.
+If the tests sit on a server instead, someone has to pay for that server and
+keep it secure. Hosted grading services take care of both for a fee, and
+plenty of universities, schools, bootcamps, offline courses and volunteer-run
+clubs can't pay it.
+
+GradCLI is a free command-line autograder, a Python package you install with
+pip. It was built so that any of them can grade programming assignments
+without giving the tests away. Students practise against public checks on
+their own computer. The checks that decide the grade stay with the teacher.
+You run them on your own computer over the folders students hand in, or,
+once you write and host a small course App (not included yet), in GitHub
+Actions on a free GitHub organization, once per student submit. It grades
+Python, C, C++ and Java.
 
 [![CI](https://github.com/nvmaditya/Grad-CLI/actions/workflows/ci.yml/badge.svg)](https://github.com/nvmaditya/Grad-CLI/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 [![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-3776AB.svg)](pyproject.toml)
-[![Lint: ruff](https://img.shields.io/badge/lint-ruff-261230.svg)](https://docs.astral.sh/ruff/)
-[![Types: mypy](https://img.shields.io/badge/types-mypy-2a6db2.svg)](https://mypy-lang.org/)
 
-<!--
-TODO(demo): replace this comment with docs/demo.gif (about 15 s, 100x30 terminal, dark theme).
-Capture, from a folder holding the Two Sum sample solution:
-  1. `grade run arrays/two_sum`          -> four green checks, "Score: 4 / 4", "Accepted."
-  2. edit the print to `print(i, seen[complement])` (indexes swapped)
-  3. `grade run arrays/two_sum`          -> red check with its hint, skipped dependents, "Score: 0 / 4"
-  4. `grade run arrays/two_sum --verbose` -> the expected vs actual line under the failure
-Then: ![GradCLI grading a Two Sum solution](docs/demo.gif)
--->
+![Two terminal scenes. On the student's laptop, cat solution.py shows a program that looks up hard-coded answers, and grade run arrays/two_sum scores 4 / 4. On the teacher's grader, grade dev runs the same solution with the hidden checks: the public checks pass 4 / 4, the hidden check Pair far apart fails with a hint, Score 0 / 4, Hidden checks failed. Then grep -c "0 4" faculty.json student.json prints faculty.json:3 and student.json:0.](docs/media/hidden-checks.gif)
 
-```text
-$ grade run arrays/two_sum
-Practice runs on this computer. The submit machine may differ.
+<sub>A student hard-codes the answers the public checks expect. Practice gives 4 / 4. The grader's hidden checks, which the student never downloaded, score 0 / 4, and the hidden answer appears only in the teacher's report. Recorded <code>grade</code> output, replayed as an animation. The hidden checks are an example written for this demo (the bundled problems ship without any), and the grader step ran without Docker; in GitHub Actions, <code>grade.yml</code> runs the same command with <code>--sandbox docker</code>.</sub>
 
-Grade — Arrays & Strings: Two Sum
-─────────────────────────────────────────────
+## Who it's for
 
-  ✓  Basic case: [2,7,11,15], target=9        (1 pt)
-  ✓  Negative numbers work                    (1 pt)
-  ✓  Duplicate values                         (1 pt)
-  ✓  Large input performance                  (1 pt)
+| You are | What GradCLI gives you |
+|---|---|
+| A professor or TA with no autograder budget | Checks written in plain Python. One command splits a problem into a public part for students and a private part for grading. A roster keyed by GitHub account, one graded submit per student per problem, and `grade reset` when someone deserves a second try. Graded submits on GitHub also need a course App, a small web service that for now you write and host yourself ([where it stands](#where-it-stands)). |
+| An instructor of an offline or in-person course, bootcamp or club | Grading with no GitHub account or Actions: collect solution folders however you like and grade them on your own computer with the hidden checks. On Linux with Docker, student programs run in a sandbox away from those checks once you cut each folder down to source files; C and C++ builds are still a gap ([how](#grading-on-your-own-computer)). Students can practise offline after one download, or from a git copy of the public checks on a shared drive (point `GRADCLI_PUBLIC_REPO` at its absolute path). |
+| A student | Practise as often as you like and get the teacher's hint when a check fails. `--verbose` shows expected and actual output on practice checks. Python, C, C++ or Java. No course yet? The [quickstart](#try-it-in-two-minutes) grades a sample Two Sum solution, and five sample problems ship in [`problems/`](problems/). |
 
-─────────────────────────────────────────────
-  Score: 4 / 4   ██████████  100%
+## Three ways to use it, and what each costs
 
-  Accepted. All tests passed.
+| Setup | You need | Cost |
+|---|---|---|
+| **1. Practice only.** Students run `grade run` against your public checks. | A public git repo of checks | $0. Runs on students' computers and uses no GitHub Actions minutes. |
+| **2. Grade on your own computer.** Students practise, then hand in a folder (email, your LMS, a USB stick). | GradCLI, your hidden checks, and Linux with Docker to run student programs in a sandbox, with each folder cut down to source files first ([why](#grading-on-your-own-computer)) | $0. No GitHub account or Actions. |
+| **3. Graded submits on GitHub.** Students practise, then `grade submit` once per problem. | A free GitHub organization with a public samples repo, a private tests repo and a submissions repo; a GitHub OAuth app for student login and a faculty token ([how to create them](docs/faculty-guide.md#the-oauth-app-and-the-faculty-token)); and a course App you write and host | $0 for GradCLI, and no paid GitHub plan. Grading uses your organization's included Actions minutes (below). Hosting the App is the one cost GradCLI can't promise is zero. |
+
+Graded runs in setup 3 use your organization's included GitHub Actions
+minutes: $12 of compute a month on GitHub Free, about 2,000 minutes on a
+standard Linux runner. Each grade costs at least one minute, so that is at
+most 2,000 grades a month, and fewer if a grade takes longer (nobody has
+timed one on GitHub yet). With no payment method on file, GitHub stops the
+runs when the allowance runs out instead of billing you.
+
+<details>
+<summary>The billing details</summary>
+
+- Graded runs happen in your private tests repo, so they count against the
+  organization's included usage. Standard Linux runners cost $0.006 a minute,
+  and GitHub rounds every job up to a whole minute.
+- Each grade is capped at 10 minutes.
+- With a payment method on file, minutes past the allowance are billed unless
+  a budget stops them.
+- The two small JSON reports each grade keeps count toward the plan's 500 MB
+  of artifact storage, which is shared with GitHub Packages.
+- Practice uses none of this.
+
+Figures from GitHub's [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+and [runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)
+docs, checked November 2026.
+
+</details>
+
+## How GradCLI stops cheating
+
+The recording at the top shows the obvious trick and why it fails. Here is
+what else a student might try.
+
+| If a student tries to… | GradCLI… |
+|---|---|
+| Read the graded tests | Never puts them on the student's computer. `grade publish` copies the problem statement and public checks into your public samples repo's folder, and the hidden checks into your private tests repo's folder; you push both. |
+| Hard-code the answers the public checks expect | Grades with hidden checks whose inputs the student never saw, as in the recording at the top. |
+| Dig the expected output out of the report | Keeps it in the teacher's copy. The student's copy has pass or fail, points and hints, without the fields that hold expected output. |
+| Submit again and again until it passes | Allows one graded submit per student per problem. A second one is refused until the teacher runs `grade reset`. |
+| Submit as someone else, or for a friend who isn't enrolled | Reads identity from the student's own GitHub login, never from what the request claims. The roster stores GitHub's numeric id, so a renamed account keeps its place. |
+| Make the program download answers, or send the tests out | Runs the student's program during grading in a Docker container with no network, capped memory, CPU and processes, that sees only its own folder. C, C++ and Java are compiled outside the container ([see below](#what-it-doesnt-catch)). |
+| Read the teacher's token from the environment | Drops environment variables whose names look like secrets (TOKEN, SECRET, PASSWORD and similar) before the program runs. In Docker the program gets none of the host's environment. |
+| Fake a perfect score on their own machine | Ignores practice scores. `grade submit` sends source files, never a score, and the grade is computed in the teacher's private repo. |
+
+<details>
+<summary>The exact rules, and four more ways in</summary>
+
+During grading the container runs with `--network none`, 512 MB of memory,
+256 processes, 1 CPU and `no-new-privileges`, as the grading machine's own
+user (not root on GitHub-hosted runners). Only that check's copy of the
+student's folder is mounted. The secret filter removes every variable whose
+name contains TOKEN, SECRET, PASSWORD, PASSWD, CREDENTIAL, API_KEY or
+PRIVATE_KEY. The grading step also blanks `GITHUB_TOKEN` and
+`GRADCLI_APP_TOKEN`, and checkouts keep no credentials. The one-submit lock
+is a git ref named after the problem and the student's GitHub id, which the
+course App creates after the identity and roster checks and before it
+commits or dispatches anything. The student's report drops the
+`cause` and `log` fields, where expected output lives.
+
+| If a student tries to… | GradCLI… |
+|---|---|
+| Smuggle a checks file or a workflow into the submission | Sends source files only (`.py .c .h .cpp .cc .cxx .hpp .java`) in a zip of at most 1 MB. `grade submit` leaves out `checks.py`, dot-folders such as `.github` and symlinks, and stops if it finds a `checks_hidden.py`. The course App's `accept_zip` refuses path escapes, `checks.py`, `checks_hidden.py` and anything under `.github`. |
+| Run the graded checks as practice | Refuses. `grade run` rejects `submit/...` slugs and any folder that holds a `checks_hidden.py`. |
+| Freeze or fork-bomb the grader | Stops each program run at the problem's time limit (5 s by default), caps the container at 256 processes and the whole grading run at 10 minutes. A crash inside a check is reported as an error and the run carries on. |
+| Inject shell commands through the problem name | Passes workflow inputs to the shell only through environment variables and refuses `..`. `grade submit` sends only `topic/problem` names; your App should check that too, because `accept_zip` does not. |
+
+</details>
+
+### What it doesn't catch
+
+GradCLI stops students from gaming the grader. It does not detect copying
+between classmates, AI-written code or someone else at the keyboard, and it
+has no plagiarism check or proctoring. Also:
+
+- C, C++ and Java are compiled outside the container, on the grading
+  machine. A crafted C or C++ build that guesses where the hidden checks sit
+  on that machine can pull them into the program and score full marks. For
+  graded problems where this matters, set `problem.languages` to
+  `[python, java]` in `suite.yaml` ([writing a problem](docs/problem-authoring.md)). C and C++
+  programs are then never run, but gcc and g++ still compile them first, and
+  the first compiler error goes into the student's report as the hint. That
+  error can quote text from a file the code `#include`s.
+- Folders you collect yourself are graded as they are. Cut them down to
+  source files and delete symlinks first ([how](#grading-on-your-own-computer)).
+  Otherwise a Java folder can carry a compiled annotation processor that
+  javac runs on your machine as you, and a symlink is copied as the file it
+  points to, which can be your hidden checks. `--sandbox docker` helps with
+  neither. `grade submit` and the course App's `accept_zip` already keep
+  source files only.
+- Without `--sandbox docker`, a student's program runs as you, with
+  internet access. It can read, upload, change or delete anything you can,
+  `checks_hidden.py` and your SSH keys included. Docker mode needs Linux;
+  elsewhere, grade in a throwaway virtual machine or a separate user account
+  with no credentials.
+- Hints are visible. Students see each hidden check's name, result,
+  points and hint, so keep inputs and answers out of check names and hint
+  text.
+
+## How it works
+
+Every problem has two paths. Practice happens on the student's computer, any
+time. The graded run happens out of the student's reach, once per problem.
+
+```mermaid
+flowchart LR
+    subgraph practice["Practice, any time"]
+        direction TB
+        samples[("Public samples repo<br/>no hidden checks")] -->|"git fetch, no login"| run["grade run arrays/two_sum<br/>on the student's computer"]
+        run --> local["✓ ✗ ○ with score and hints"]
+    end
+    subgraph graded["Graded, once per problem"]
+        direction TB
+        submit["grade submit arrays/two_sum"] -->|"source files + login"| app["Course App<br/>(you write and host it)"]
+        app -->|"roster check, one slot"| wf["GitHub Actions, private repo<br/>runs checks_hidden.py"]
+        wf -->|"runs the program in"| box["Docker<br/>no network"]
+        wf --> out["Student report<br/>no expected output"]
+    end
+    practice ~~~ graded
 ```
 
-## Why this exists
+1. You write a problem: a folder with `suite.yaml`, public checks in
+   `checks.py` and graded checks in `checks_hidden.py`. Checks are plain
+   Python functions.
+2. `grade publish` splits it into a public samples repo (no hidden checks,
+   no sample solution) and a private tests repo that also gets the grader
+   workflow, `grade.yml`.
+3. Students practise with `grade run topic/problem`. It fetches the public
+   checks without logging in, runs them against the student's code in a
+   fresh copy, and works `--offline` after the first fetch.
+4. Students submit once with `grade login` (GitHub, `read:user` only) and
+   `grade submit topic/problem`. Your course App checks the roster and takes
+   the one slot for that student and problem.
+5. GitHub Actions grades in your private repo. It runs the public and hidden
+   checks, with the student's program in a no-network container, and keeps
+   two reports: everything for you, and pass/fail, points and hints for the
+   student. Each report has two scores, one for the public checks and one
+   for the hidden checks.
 
-Autograders tend to force a choice. Ship the tests to students and they can
-read the answers; keep them on a server and someone has to pay for, run and
-secure that server. Classroom 50, an open-source GitHub Classroom
-alternative, needs a GitHub Team or Enterprise organization and publishes through GitHub Pages
-([research notes](docs/research/classroom50-architecture.md)).
+No GitHub? Skip steps 4 and 5. Collect folders however you like and run the
+hidden checks on your own computer ([how](#grading-on-your-own-computer)).
 
-GradCLI splits each problem in two. Public sample checks go to students, who
-run them locally as often as they like. Hidden checks stay in a private repo
-and run in a no-network container, on the free GitHub Actions minutes of the
-course's own organization. Students get one graded submit per problem,
-enforced by a git ref, and see pass/fail and hints, never the expected
-output.
+The module-by-module tour, the error model and the trust boundaries are in
+[docs/architecture.md](docs/architecture.md).
 
-**Status.** Practice, faculty `dev` and `publish`, all four languages, and
-the submit client and rules are tested end to end, against a fake GitHub and
-local git repos, and practice also against the real GitHub. Two pieces have
-not run live yet: the grader workflow has never been dispatched on GitHub,
-and the course App that receives submits is yours to deploy. Details are in
-[VERIFICATION_REPORT.md](VERIFICATION_REPORT.md).
+## Try it in two minutes
 
-## Features
+![A terminal running grade run arrays/two_sum: four green checks and Score 4 / 4. The print line in solution.py is edited to swap the two indexes, the next run fails the first check with the teacher's hint and skips the three checks that depend on it, and a run with --verbose shows Expected '0 1', Actual '1 0'.](docs/media/practice-run.gif)
 
-- **Write checks in plain Python.** `@gradcli.check`, `gradcli.run()`,
-  `expect_output()`, with dependencies between checks and per-check hints.
-- **Grades Python, C, C++ and Java.** Compile errors are reduced to "error on
-  line N", with the raw compiler output behind `--verbose`.
-- **Practice anywhere.** `grade run topic/problem` fetches only the public
-  checks (any branch, tag or commit), caches them, and works `--offline`.
-- **Hidden checks stay hidden.** Student runs refuse `checks_hidden.py`.
-  `grade publish` splits a problem into a private tests tree and a public
-  samples tree. Student-facing JSON drops expected output.
-- **Faculty loop.** `grade dev` runs public then hidden checks and says which
-  set failed. `--output` and `--student-output` write both views.
-- **Safe execution.** Every check runs in a fresh copy. The program never sees
-  tokens from the environment. In the grader it runs in Docker with no
-  network, resource limits and no root.
-- **One graded submit.** GitHub device login (`read:user` only), source-only
-  zips sent over HTTPS, a roster keyed by GitHub's numeric id, and faculty
-  `reset` for a second chance. You deploy the small course App that receives
-  submits; its rules ship here as `gradcli.policy.accept_zip`. See the
-  [faculty guide](docs/faculty-guide.md).
-- **Clear failures.** Missing config, a broken `suite.yaml`, a missing repo or
-  ref, or a dead network each get a message that says what to do. Never a
-  traceback.
-
-## Quickstart
+<sub>Pass, break one line, get the teacher's hint, then <code>--verbose</code> shows expected vs actual. Recorded <code>grade run</code> output on the bundled Two Sum problem (public checks from a local copy), replayed as an animation. The solution.py panel shows the one-line edit made between runs.</sub>
 
 macOS or Linux, with Git and Python 3.10 or newer (check `python3 --version`;
 the `python3` that ships with macOS is 3.9, so use one from python.org or
@@ -98,135 +203,207 @@ cd problems/arrays/two_sum/sample_solution && grade run arrays/two_sum
 ```
 
 The fourth line grades the bundled sample solution against the bundled
-checks, offline. The fifth fetches the public demo course from GitHub and
-grades the same solution as a student would.
+checks, offline. The fifth needs internet: it fetches the public demo course
+from GitHub and grades the same solution the way a student would.
 
-Next: the [student guide](docs/student-guide.md),
-the [faculty guide](docs/faculty-guide.md),
-and [writing a problem](docs/problem-authoring.md).
+On Debian or Ubuntu, install `python3-venv` first if `python3 -m venv`
+fails. Windows hasn't been tested yet. If you try it, use PowerShell:
+`py -m venv .venv`, then `.venv\Scripts\Activate.ps1`, then the same
+`pip install .` and `grade` lines, splitting the lines joined with `&&` into
+two commands each.
 
-## How it works
+## For teachers
+
+### A check is a Python function
+
+```python
+# checks.py: public. Students can run it any time.
+import gradcli
+
+@gradcli.check("Basic case", points=1, hint="Try every pair first.")
+def test_basic():
+    result = gradcli.run(input="4\n2 7 11 15\n9\n")
+    gradcli.expect_output(result.stdout, "0 1")
+```
+
+```python
+# checks_hidden.py: the same API, with inputs students never see.
+import gradcli
+
+@gradcli.check("Pair far apart", points=2,
+               hint="The two numbers are not always next to each other.")
+def test_far_apart():
+    result = gradcli.run(input="5\n3 9 1 8 4\n7\n")
+    gradcli.expect_output(result.stdout, "0 4")
+```
+
+`gradcli.run` feeds input to the student's program, whatever its language,
+and enforces the time limit. `depends_on=` skips a check when an earlier one
+fails. Hints are shown to students on purpose. Every key and function is in
+[writing a problem](docs/problem-authoring.md).
+
+### Check it, then publish it
+
+```bash
+grade dev problems/arrays/two_sum --solution problems/arrays/two_sum/sample_solution
+grade publish problems/arrays/two_sum \
+  --tests ../course-tests --samples ../course-samples --slug arrays/two_sum
+```
+
+`grade dev` runs the public checks, then the hidden ones, and tells you which
+set failed. `grade publish` splits the folder:
 
 ```mermaid
 flowchart LR
-    subgraph laptop["Student's computer"]
-        run["grade run"] --> fetch["fetch public checks<br/>(git, one ref, cached)"]
-        fetch --> grade["compile and run each check<br/>in a fresh copy"]
-        grade --> report["✓ ✗ ○ + hints + score"]
-        submit["grade submit"]
-    end
-    subgraph github["Free GitHub organization"]
-        samples[("samples repo<br/>public")]
-        tests[("tests repo<br/>private: checks_hidden.py")]
-        wf["grade.yml<br/>Docker, --network none"]
-    end
-    app["course App<br/>(you deploy; uses gradcli.policy)"]
-    fetch --> samples
-    submit -->|"zip + login token"| app
-    app -->|"slot ref, commit, dispatch"| tests
-    tests --> wf
-    faculty["faculty: grade dev / publish"] --> samples
-    faculty --> tests
+    folder["Your problem folder<br/>checks.py, checks_hidden.py,<br/>sample_solution/, ..."]
+    folder -->|"grade publish"| tests[("Tests repo, private<br/>all but sample_solution/<br/>+ grade.yml workflow")]
+    folder -->|"grade publish"| samples[("Samples repo, public<br/>suite.yaml, statement.md<br/>and checks.py only")]
+    samples --> students["Students practise<br/>grade run"]
+    tests --> grader["Graded submits<br/>grade.yml"]
 ```
 
-The module-by-module walk-through, the error model and the trust
-boundaries are in [docs/architecture.md](docs/architecture.md).
+It writes nothing if the samples tree already contains a `checks_hidden.py`
+anywhere. Push both trees with git, keep the tests repo private, and give
+students the samples repo name.
 
-## Configuration
+### Grading on your own computer
 
-GradCLI reads environment variables only. [`.env.example`](.env.example)
-lists each one with whether it is required.
-
-| Variable | Needed by | Default |
-|---|---|---|
-| `GRADCLI_PUBLIC_REPO` | `grade run` | `nvmaditya/gradbot-course-samples` (the demo course). `owner/repo`, a git URL, or a path. |
-| `GRADCLI_LOCAL_DIR` | `grade run` | `~/.gradcli/local` |
-| `GRADCLI_CONFIG_DIR` | `grade login`, `grade submit` | `~/.gradcli` |
-| `GRADCLI_CLIENT_ID` | `grade login` (required) | — |
-| `GRADCLI_SUBMIT_URL` | `grade submit` (required, https) | — |
-| `GRADCLI_APP_TOKEN` | `grade roster add`, `grade reset` (required) | — |
-| `GRADCLI_SUBMISSIONS_REPO` | `grade reset` (required) | — |
-| `GRADCLI_GITHUB_URL`, `GRADCLI_GITHUB_API_URL` | login, roster, reset | github.com (set both for GitHub Enterprise Server) |
-| `NO_COLOR` | everything | — |
-
-A missing required variable stops the command with its name and what it is
-for. A malformed one (for example `GRADCLI_PUBLIC_REPO=not a repo`) is refused
-the same way.
-
-**Coming from GradBot?** GradCLI used to be called GradBot. Settings and
-checks written for the old name keep working: an unset `GRADCLI_*` variable
-falls back to its `GRADBOT_*` name, and checks files that `import gradbot`
-still load.
-
-## Commands
-
-| Command | |
-|---|---|
-| `grade run topic/problem[@ref]` | Practise against the public checks. |
-| `grade dev PROBLEM_DIR --solution DIR` | Faculty: public checks, then hidden checks. |
-| `grade publish PROBLEM_DIR --tests T --samples S --slug topic/problem` | Faculty: split into the two repos and write `grade.yml`. |
-| `grade login` / `grade submit topic/problem` | The one graded submit. |
-| `grade roster add LOGIN --roster roster.yml` | Faculty: enrol by GitHub's numeric id. |
-| `grade reset LOGIN topic/problem` | Faculty: one more submit. |
-| `grade results FILE` | Print a result without hidden detail. |
-| `grade course …`, `grade assignment …` | Classroom files for the course-repo design (preview). |
-
-`grade COMMAND --help` lists each command's options. `gradcli` and
-`python -m gradcli` start the same program.
-
-## Testing
+For a course with no internet in the room, or no GitHub accounts, collect one
+folder per student and grade them all against your problem folder, hidden
+checks included:
 
 ```bash
-pip install -e ".[dev]"
-pytest                                   # offline suite: unit, integration, end to end
-pytest --cov                             # with line and branch coverage
-ruff check gradcli tests && mypy         # lint and types
-pytest -m docker                         # the Docker sandbox (needs a Docker daemon)
-GRADCLI_LIVE=1 pytest -m live            # smoke tests against the real GitHub
+# On a copy of the collected folders: drop symlinks and every non-source file.
+find submissions -type l -delete
+find submissions -type f ! \( -name '*.py' -o -name '*.java' -o -name '*.c' -o -name '*.h' \
+  -o -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' -o -name '*.hpp' \) -delete
+mkdir -p results
+for s in submissions/*/; do
+  name=$(basename "$s")
+  grade dev my-course/arrays/two_sum --solution "$s" \
+    --output "results/$name.json" --student-output "results/$name.student.json" > /dev/null
+  echo "$name: exit $?"
+done
 ```
 
-The default run needs no network and no secrets. GitHub, the course App and
-the samples repo are replaced by a local HTTP server and bare git repos on
-disk, so the tests are deterministic and free. End-to-end tests drive the
-installed `grade` command as a subprocess through every main flow, including
-login, submit, a refused second submit, reset, and submit again. Language
-tests compile and run real C, C++ and Java, and skip with a reason if a
-toolchain is missing. CI requires them.
+`exit 0` means every public and hidden check passed, and `exit 1` means at
+least one failed. Each report holds two scores, public and hidden, as
+`passed_points` and `total_points`. How you weight them in your gradebook is
+up to you; a score book is on the roadmap. Each `.student.json` can go back
+to the student as it is, with no expected output.
 
-The CI workflow runs lint, types and the suite on Python 3.10–3.14 (Ubuntu)
-and 3.12 (macOS), the Docker tests against a real daemon, and a clean wheel
-install.
-What has and has not been verified, with the test for each feature, is in
-[VERIFICATION_REPORT.md](VERIFICATION_REPORT.md).
+These are your students' programs running on your computer. Without
+`--sandbox docker`, they run as you, with internet access, and can read,
+upload, change or delete anything you can, including `checks_hidden.py`,
+which is enough to score full marks. On Linux with Docker, add
+`--sandbox docker` to run each program in a container with no network that
+sees only its own folder (Docker downloads its images once, the first time).
+Without Linux and Docker, grade in a throwaway virtual machine or a separate
+user account with no credentials.
+
+Docker covers running a program, not preparing it. GradCLI copies each
+folder and compiles C, C++ and Java on your machine first, which is why the
+script starts by cutting the folders down to source files. Otherwise a Java
+folder could carry a compiled annotation processor that javac runs as you,
+and a symlink would be copied, into the container too, as the file it
+points to, such as your `checks_hidden.py`. Only Python runs fully inside
+Docker; even a source-only C or C++ file can pull in the hidden checks while
+it compiles if it guesses their path
+([what it doesn't catch](#what-it-doesnt-catch)). In this setup you control
+collection, so the one-submit rule and the roster don't apply.
+
+### One graded submit per problem
+
+![Two terminal scenes. On the student's laptop: grade login prints a GitHub device code and saves the token; grade submit arrays/two_sum prints Submitted arrays/two_sum. accepted; the same command again prints The course App did not take this submit (409): already submitted. On the teacher's laptop: grade reset ada arrays/two_sum deletes the slot ref and says ada can submit arrays/two_sum once more.](docs/media/one-submit.gif)
+
+<sub>Recorded <code>grade</code> commands, run against GradCLI's local test stand-ins for GitHub and the course App. This path has not run on a real course yet.</sub>
+
+Students log in once with GitHub and submit once per problem. Today you
+write the course App yourself. Its rules ship in this package as
+`gradcli.policy.accept_zip`, and `tests/test_e2e.py` has an in-memory
+stand-in (`CourseApp`) that shows the five operations `accept_zip` needs
+(identity, create_ref, delete_ref, commit, dispatch) and the HTTP replies
+`grade submit` expects. A real App implements each one against GitHub.
+`grade roster add` enrols students by GitHub id and `grade reset` gives one a
+second chance.
+
+<details>
+<summary>What happens during one submit</summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant C as grade submit
+    participant A as Course App
+    participant G as GitHub
+    S->>C: grade submit arrays/two_sum
+    Note over C: zip source files only
+    C->>A: POST zip + login token
+    Note over A: zip rules: no checks files,<br/>no .github, 1 MB max
+    A->>G: GET /user (student's token)
+    G-->>A: numeric id 583231
+    Note over A: id on the roster?
+    A->>G: create the slot ref (lock)
+    alt ref already exists
+        A-->>C: 409 already submitted
+    else first submit
+        A->>G: commit to submissions repo
+        A->>G: dispatch grade.yml
+        A-->>C: 200 accepted
+    end
+```
+
+</details>
+
+The [faculty guide](docs/faculty-guide.md) covers the App's interface, the
+roster, and the settings the grader workflow needs.
+
+## Where it stands
+
+GradCLI is v1.0 beta. There is no release tag yet (see the last row).
+
+| Part | Status |
+|---|---|
+| Practice, `grade dev`, `grade publish`, all four languages, grading folders on your own computer | Works. Covered by the offline test suite. |
+| `grade login`, `grade submit`, the one-submit rule, the roster, `grade reset` | Tested end to end against a local fake GitHub and an in-memory course App built on the real `accept_zip` rules. Not yet used on a real course. |
+| The `grade.yml` grader workflow | Never dispatched on GitHub. Its structure is tested, and CI's Docker job runs its Grade step's script and the sandbox tests against a real Docker daemon. |
+| Compiling C and C++ during grading | Happens on the grading machine, outside the container ([what it doesn't catch](#what-it-doesnt-catch)). |
+| The course App | Not built. You write and host it (see [one graded submit](#one-graded-submit-per-problem)). |
+| Getting the graded result to the student | Not built. The student's report is kept as a run artifact in the private tests repo, and for now the teacher shares it (`grade results` prints it without expected output). |
+| The `v1.0.0` release tag that `grade.yml` installs from | Not cut yet. Until it exists, set the tests repo variable `GRADCLI_PIP_SPEC` to another pip requirement, such as a commit of this repo. |
+
+## Documentation
+
+- [Student guide](docs/student-guide.md): install, practise, submit, and what each message means.
+- [Faculty guide](docs/faculty-guide.md): write, check and publish problems, run graded submits.
+- [Writing a problem](docs/problem-authoring.md): every `suite.yaml` key and check function.
+- [Reference](docs/reference.md): all commands, environment variables and how the project is tested.
+- [Architecture](docs/architecture.md): modules, error model and trust boundaries.
 
 ## Roadmap
 
 Planned, not built:
 
-- **Reference course App.** A small deployable service around
-  `gradcli.policy.accept_zip` with a GitHub client, so graded submits work
-  without writing your own. The in-memory App in `tests/test_e2e.py` is the
-  starting point.
-- **Course repo on a free organization** ([spec](docs/design/course-repo-spec.md)):
-  staging the course tree, creating the private repo with a $0 Actions cap,
-  team invites by GitHub id, starter repos, tag-based submits, a score book,
-  and a static classroom page. Classroom files and the workflow text, its
-  first two steps, are built.
-- **Memory limits** in local runs (`problem.memory_limit_mb`). The Docker
-  sandbox already caps memory at 512 MB.
-- **Windows in CI.** The code has Windows branches, but no Windows run has
-  been verified.
-- **Output size cap** for programs that print without end before their
-  timeout.
-- **Faculty authoring prompt** ([design](docs/design/faculty-authoring-prompt.md)):
-  a prompt that turns a question into problem files in any chat.
+- A reference course App around `gradcli.policy.accept_zip`, so graded
+  submits work without writing your own, plus a way to send each student
+  their graded report.
+- Running a whole course from one private repo on a free GitHub
+  organization: team invites by GitHub id, starter repos, tag-based submits,
+  a score book and a static classroom page. `grade course` and
+  `grade assignment` already write its classroom files, as a preview.
+- Memory limits in local runs, and an output size cap for programs that
+  print without end. The Docker sandbox already caps memory at 512 MB.
+- Windows in CI. The code has Windows branches, but no Windows run has been
+  verified.
+- A faculty authoring prompt that turns a question into problem files in
+  any chat.
 
-## Credits
+## Credits and license
 
-Built by Aditya Khandelwal. The course-repo design learned from
-[Classroom 50](https://github.com/foundation50/classroom50)'s architecture
-([research notes](docs/research/classroom50-architecture.md)); no Classroom 50
-code is used. YAML parsing by [PyYAML](https://pyyaml.org/).
+Built by Aditya Khandelwal. The planned single-repo course setup borrows ideas from
+[Classroom 50](https://github.com/foundation50/classroom50)'s architecture;
+no Classroom 50 code is used. YAML parsing by [PyYAML](https://pyyaml.org/).
 
 GradCLI is free software under the [GNU GPL v3.0 only](LICENSE). See
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [CHANGELOG](CHANGELOG.md).

@@ -15,10 +15,13 @@ python.org or Homebrew. An older Python stops the install with
 git clone https://github.com/nvmaditya/Grad-CLI
 cd Grad-CLI
 python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install .
 grade --version                   # GradCLI 1.0.0
 ```
+
+Windows hasn't been tested yet. If you try it, use PowerShell:
+`py -m venv .venv`, then `.venv\Scripts\Activate.ps1`.
 
 A virtual environment avoids the "externally managed environment" error
 newer macOS and Linux systems give for a plain `pip install`. Activate it
@@ -41,12 +44,14 @@ repo, compiles your code, and runs each check:
 Grade — Arrays & Strings: Two Sum
 ─────────────────────────────────────────────
 
-  ✓  Basic case: [2,7,11,15], target=9        (1 pt)
-  ✗  Negative numbers work                    (1 pt)
-     💡 Hint: Negative numbers follow the same rules — make sure you handle them!
+  ✗  Basic case: [2,7,11,15], target=9        (1 pt)
+     💡 Hint: For the simplest case, try every pair of numbers!
+  ○  Negative numbers work                    skipped
   ○  Duplicate values                         skipped
-  ...
-  Score: 1 / 4   ██░░░░░░░░  25%
+  ○  Large input performance                  skipped
+
+─────────────────────────────────────────────
+  Score: 0 / 4   ░░░░░░░░░░  0%
 ```
 
 `✓` passed, `✗` failed (with a hint), `○` skipped because a check it depends
@@ -60,8 +65,11 @@ The exit code is 0 only for full marks, so scripts can tell.
 teacher gives you the repo name:
 
 ```bash
-export GRADCLI_PUBLIC_REPO=your-org/your-course-samples   # Windows: set GRADCLI_PUBLIC_REPO=...
+export GRADCLI_PUBLIC_REPO=your-org/your-course-samples
 ```
+
+On Windows (untested), in PowerShell:
+`$env:GRADCLI_PUBLIC_REPO = "your-org/your-course-samples"`.
 
 ### Useful options
 
@@ -70,7 +78,7 @@ export GRADCLI_PUBLIC_REPO=your-org/your-course-samples   # Windows: set GRADCLI
 | `--solution DIR` | Grade a folder other than the current one. |
 | `--verbose` | Show the expected output and logs for failed sample checks. |
 | `--offline` | Use the copy downloaded earlier, no network. |
-| `--timeout SECONDS` | Give each run of your program longer than the problem's limit. |
+| `--timeout SECONDS` | Override the problem's time limit (a check that sets its own timeout keeps it). |
 | `topic/problem@REF` | A tag, branch or full commit of the samples repo, for example `arrays/two_sum@v2`. |
 | `--no-color` | Plain output. `NO_COLOR=1` does the same. |
 
@@ -123,8 +131,9 @@ You get **one** graded submit per problem. A second one is refused. If the
 upload fails before grading starts, you can try again. A second chance is a
 teacher action (`grade reset`), not another submit.
 
-The result you get back is pass or fail per check, the points, and the
-hints. It never includes the hidden expected output.
+The grader writes a report for you with pass or fail per check, the points,
+and the hints. It never includes the hidden expected output. GradCLI does not
+send that report to you yet; your teacher shares it.
 
 ## When something goes wrong
 

@@ -70,7 +70,7 @@ flowchart LR
     end
     remote["remote.py"] --> net["net.py<br/>urllib, timeouts,<br/>UserError on failure"]
     net --> gh[("GitHub")]
-    net --> app[("course App<br/>(you deploy)")]
+    net --> app[("course App<br/>(you write and host it)")]
     app -.->|calls| policy["policy.py<br/>accept_zip, slot refs,<br/>zip rules, grade.yml"]
     policy -.->|dispatches| wf["grade.yml<br/>grade dev --sandbox docker"]
 ```
@@ -80,8 +80,8 @@ flowchart LR
 | `remote.py` | `login` (device flow), `submit` (source files only, HTTPS only), `roster add`, `reset`, `results`. |
 | `net.py` | One `request()` over `urllib`; network failures and unusable replies become `HttpError`. |
 | `policy.py` | The submit rules: roster by numeric id, one slot ref per student and problem, zip checks, rollback on failure. Also the publish split and the `grade.yml` template. No network of its own: the caller passes an `ops` object. |
-| `course.py` | Classroom, roster CSV, assignment and test files for the course-repo design. |
-| `grade_workflow.py` | The course-repo version of the grader workflow (not reachable from the CLI yet). |
+| `course.py` | Classroom, roster CSV, assignment and test files for running a course from one repo (preview). |
+| `grade_workflow.py` | A grader workflow for that single-repo course (not reachable from the CLI yet). |
 | `errors.py` | `UserError`: an error whose message is for the person at the keyboard. |
 
 ## Errors
@@ -102,10 +102,10 @@ every check.
 
 | Boundary | How it is kept |
 |---|---|
-| Hidden checks never reach a student | `grade run` refuses a suite or solution folder containing `checks_hidden.py`; `publish` copies it to the tests tree only and refuses a samples tree that has one; student JSON drops `cause` and `log`; assert messages never become hints. |
-| Student code can't read secrets | The child environment drops names containing TOKEN, SECRET, PASSWORD, CREDENTIAL, API_KEY or PRIVATE_KEY. The grader workflow also clears its tokens, and Docker passes no host environment. |
-| Student code can't reach the network (grader) | `docker run --network none`, one mount, memory, pid and CPU limits, `no-new-privileges`, non-root. |
-| A student can submit only once | The slot ref `refs/gradcli/slots/<slug>/<id>` is created atomically before anything else; the id comes from GitHub, never from the request. |
+| Hidden checks never reach a student | `grade run` refuses a suite or solution folder containing `checks_hidden.py`; `publish` copies it to the tests tree only and refuses a samples tree that has one; student JSON drops `cause` and `log`; assert messages never become hints. Known gaps: a crafted C or C++ build is compiled on the grading machine, outside the container, and can pull in the hidden checks there. When you grade folders you collected yourself (`grade dev --solution`), nothing filters them: a Java folder can carry an annotation processor that javac runs on your machine, and `workspace.py` copies a symlink as the file it points to. `grade submit` and `accept_zip` keep source files only. See the README's [what it doesn't catch](../README.md#what-it-doesnt-catch). |
+| Student code can't read secrets | The child environment drops names containing TOKEN, SECRET, PASSWORD, PASSWD, CREDENTIAL, API_KEY or PRIVATE_KEY; any other name (`SSH_AUTH_SOCK`, for example) gets through. The grader workflow also clears its tokens, and Docker passes no host environment. Outside Docker the program runs as the user, with their files and network. |
+| Student code can't reach the network (grader) | `docker run --network none`, one mount, memory, pid and CPU limits, `no-new-privileges`, run as the runner's own user (not root on GitHub-hosted runners). Only the program runs in the container: C, C++ and Java are compiled on the runner, outside it. |
+| A student can submit only once | The slot ref `refs/gradcli/slots/<slug>/<id>` is created atomically after the identity and roster checks and before the commit and the dispatch; the id comes from GitHub, never from the request. |
 | Tokens stay put | The login token is stored mode 0600 outside the solution folder and sent only over HTTPS. git never prompts for credentials. |
 
 ## Check dependency graph
